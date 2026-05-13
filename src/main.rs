@@ -1,11 +1,14 @@
 mod counter;
 
-use counter::{Counter, Message};
+use counter::Counter;
 
-fn main() {}
+fn main() -> iced::Result {
+    iced::run(Counter::update, Counter::view)
+}
 
 #[test]
 fn it_counts_properly() {
+    use counter::Message;
     let mut counter = Counter { value: 0 };
 
     counter.update(Message::Increment);

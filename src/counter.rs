@@ -1,4 +1,4 @@
-use iced::widget::{button, column, text};
+use iced::widget::{Column, button, column, text};
 
 pub struct Counter {
     pub value: i64,
@@ -19,12 +19,17 @@ impl Counter {
             Message::Decrement => self.value -= 1,
         }
     }
-    pub fn view(&self) {
-        let increment = button("+").on_press(Message::Increment);
-        let decrement = button("-").on_press(Message::Decrement);
+    pub fn view(&self) -> Column<'_, Message> {
+        column![
+            button("+").on_press(Message::Increment),
+            text(self.value),
+            button("-").on_press(Message::Decrement)
+        ]
+    }
+}
 
-        let counter = text(self.value);
-
-        let interface = column![increment, counter, decrement];
+impl Default for Counter {
+    fn default() -> Counter {
+        Counter { value: 1 }
     }
 }

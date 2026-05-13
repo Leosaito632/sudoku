@@ -22,17 +22,34 @@
         pkgs = import nixpkgs {
           inherit system overlays;
         };
+        buildInputs = with pkgs; [
+          rust-bin.beta.latest.default
+          # iced dependencies
+          expat
+          fontconfig
+          freetype
+          freetype.dev
+          libGL
+          pkg-config
+          libx11
+          libxcursor
+          libxi
+          libxrandr
+          wayland
+          libxkbcommon
+        ];
+
       in
       {
         devShells.default =
           with pkgs;
           mkShell {
-            buildInputs = [
-              rust-bin.beta.latest.default
-            ];
+            inherit buildInputs;
+            LD_LIBRARY_PATH = builtins.foldl' (a: b: "${a}:${b}/lib") "${pkgs.vulkan-loader}/lib" buildInputs;
             shellHook = "
-              exec zsh
-            ";
+                  export SHELL=$(which zsh)
+                  exec zsh
+                ";
           };
       }
     );
