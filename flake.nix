@@ -46,6 +46,7 @@
           mkShell {
             inherit buildInputs;
             LD_LIBRARY_PATH = builtins.foldl' (a: b: "${a}:${b}/lib") "${pkgs.vulkan-loader}/lib" buildInputs;
+            RUST_SRC_PATH = "${rustPlatform.rustLibSrc}";
             shellHook = "
                   export SHELL=$(which zsh)
                   exec zsh
