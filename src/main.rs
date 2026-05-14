@@ -1,32 +1,38 @@
 mod counter;
 mod field;
+mod text;
 
 use counter::Counter;
 use field::Field;
+use text::State;
+
+fn main() -> iced::Result {
+    iced::run(State::update, State::view)
+}
 
 //fn main() -> iced::Result {
 //    iced::run(Counter::update, Counter::view)
 //}
-fn main() {
-    let mut field = Field {
-        squares: [[0; 9]; 9],
-    };
-    for line in field.squares {
-        println!("{:?}", line)
-    }
-    println!("------------");
-    let success = field.insert_value(1, 0, 0);
-    println!("{}", success);
-    for line in field.squares {
-        println!("{:?}", line)
-    }
-    println!("------------");
-    let success = field.insert_value(1, 1, 0);
-    println!("{}", success);
-    for line in field.squares {
-        println!("{:?}", line)
-    }
-}
+//fn main() {
+//    let mut field = Field {
+//        squares: [[0; 9]; 9],
+//    };
+//    for line in field.squares {
+//        println!("{:?}", line)
+//    }
+//    println!("------------");
+//    let success = field.insert_value(1, 0, 0);
+//    println!("{}", success);
+//    for line in field.squares {
+//        println!("{:?}", line)
+//    }
+//    println!("------------");
+//    let success = field.insert_value(1, 1, 0);
+//    println!("{}", success);
+//    for line in field.squares {
+//        println!("{:?}", line)
+//    }
+//}
 
 #[test]
 fn it_counts_properly() {
