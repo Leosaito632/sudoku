@@ -1,6 +1,7 @@
 use iced::{
     Element,
-    widget::{Column, Row, button, column, grid, row, text, text_input},
+    Length::Fill,
+    widget::{Column, Grid, Row, button, column, grid, row, text, text_input},
 };
 
 #[derive(Debug, Clone)]
@@ -40,34 +41,64 @@ impl Field {
         }
         true
     }
+    fn check_section(&self, col: usize, line: usize, value: usize) -> bool {}
     pub fn view(&self) -> Element<'_, Message> {
-        let mut grid = grid![];
-        let mut rows: Row<'_, Message> = row![];
-        let mut line: Column<'_, Message> = column![];
+        let mut col = column![].spacing(15);
+        let mut subcol = column![].spacing(5);
+        let mut number_selector = grid![].spacing(10).columns(3).width(200);
 
+        // Quebrar essa parte em funções menores
         for i in 0..9 {
-            for j in 0..9 {
-                grid = grid.push(
-                    button(text(self.cells[i][j])).on_press(Message::ValueInserted(
-                        self.selected_number,
-                        i,
-                        j,
-                    )),
-                );
+            let mut row = row![].spacing(15);
+            for j in 0..3 {
+                // Eu devia ter feito isso do jeito normal...
+                row =
+                    // Cria um sub-row com 3 células (ex: (0,0) (0,1) (0,2))
+                    // e coloca na row com espaçamento maior para dividir visualmente as células
+                    // | | |   | | |   | | |   <--- Tipo isso
+                    row.push(
+                        row![
+                            button(text(self.cells[i][3 * j])).on_press(Message::ValueInserted(
+                                self.selected_number,
+                                i,
+                                3 * j,
+                            )),
+                            button(text(self.cells[i][3 * j + 1])).on_press(
+                                Message::ValueInserted(self.selected_number, i, 3 * j + 1)
+                            ),
+                            button(text(self.cells[i][3 * j + 2])).on_press(
+                                Message::ValueInserted(self.selected_number, i, 3 * j + 2)
+                            )
+                        ]
+                        .spacing(5),
+                    )
             }
-            rows = rows.push(button(text(i)).on_press(Message::NumberChanged(i)));
+            // A criação das colunas é mais normal
+            // Adiciona a row criada em uma sub-coluna
+            subcol = subcol.push(row);
+
+            if ((i + 1) % 3) == 0 {
+                // A cada 3 itens adicionados
+                // coloca a sub-coluna em uma coluna com espaçamento maior
+                col = col.push(subcol);
+                subcol = column![].spacing(5); // Limpa a sub-coluna para os próximos 3 itens
+            }
         }
 
-        grid = grid.columns(9).spacing(10);
-
-        line.push(grid).push(rows).into()
+        for i in 1..10 {
+            number_selector = number_selector.push(
+                button(text(i).center())
+                    .width(Fill)
+                    .on_press(Message::NumberChanged(i)),
+            );
+        }
+        column![col, number_selector].spacing(50).into()
     }
 
     pub fn update(&mut self, message: Message) {
         match message {
-            Message::NumberChanged(content) => {
-                //let last_char = content.chars().last().unwrap();
-                //self.cells[0][0] = last_char.to_digit(10).unwrap() as u8;
+            Message::NumberChanged(number) => {
+                self.selected_number = number;
             }
             Message::Increment => {
                 self.cells[0][0] += 1;
