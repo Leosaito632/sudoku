@@ -7,7 +7,7 @@ use field::Field;
 use text::State;
 
 fn main() -> iced::Result {
-    iced::run(State::update, State::view)
+    iced::run(Field::update, Field::view)
 }
 
 //fn main() -> iced::Result {
