@@ -1,12 +1,13 @@
+use rand::seq::SliceRandom;
+
 use iced::{
     Element,
     Length::Fill,
-    widget::{Column, Grid, Row, button, column, grid, row, text, text_input},
+    widget::{button, column, grid, row, text},
 };
 
 #[derive(Debug, Clone)]
 pub enum Message {
-    Increment,
     NumberChanged(usize),
     ValueInserted(usize, usize, usize),
 }
@@ -18,9 +19,11 @@ pub struct Field {
 
 impl Field {
     pub fn insert_value(&mut self, value: usize, line: usize, col: usize) -> bool {
-        if self.check_line(line, value) && self.check_column(col, value) {
+        if self.check_line(line, value)
+            && self.check_column(col, value)
+            && self.check_section(line, col, value)
+        {
             self.cells[line][col] = value;
-            println!("Inseri {} em [{},{}]", value, line, col);
             return true;
         }
         false
@@ -41,7 +44,34 @@ impl Field {
         }
         true
     }
-    fn check_section(&self, col: usize, line: usize, value: usize) -> bool {}
+    fn check_section(&self, line: usize, col: usize, value: usize) -> bool {
+        let lines_to_check: [usize; 2];
+        let cols_to_check: [usize; 2];
+        if ((line + 1) % 3) == 1 {
+            lines_to_check = [line + 1, line + 2];
+        } else if ((line + 1) % 3) == 2 {
+            lines_to_check = [line + 1, line - 1];
+        } else {
+            lines_to_check = [line - 1, line - 2];
+        }
+        if ((col + 1) % 3) == 1 {
+            cols_to_check = [col + 1, col + 2];
+        } else if ((col + 1) % 3) == 2 {
+            cols_to_check = [col + 1, col - 1];
+        } else {
+            cols_to_check = [col - 1, col - 2];
+        }
+
+        for i in lines_to_check {
+            for j in cols_to_check {
+                if self.cells[i][j] == value {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
     pub fn view(&self) -> Element<'_, Message> {
         let mut col = column![].spacing(15);
         let mut subcol = column![].spacing(5);
@@ -100,9 +130,7 @@ impl Field {
             Message::NumberChanged(number) => {
                 self.selected_number = number;
             }
-            Message::Increment => {
-                self.cells[0][0] += 1;
-            }
+
             Message::ValueInserted(value, line, col) => {
                 self.insert_value(value, line, col);
             }
@@ -112,9 +140,14 @@ impl Field {
 
 impl Default for Field {
     fn default() -> Self {
-        Field {
+        let mut field = Field {
             cells: [[0; 9]; 9],
             selected_number: 1,
-        }
+        };
+        let mut numbers: Vec<i32> = (1..=10).collect();
+        let mut rng = rand::rng();
+        numbers.shuffle(&mut rng);
+
+        field
     }
 }
