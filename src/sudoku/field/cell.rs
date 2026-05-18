@@ -20,3 +20,12 @@ impl PartialEq<usize> for Cell {
         }
     }
 }
+
+impl ToString for Cell {
+    fn to_string(&self) -> String {
+        match self.value {
+            None => "".to_string(),
+            Some(num) => format!("{}", num),
+        }
+    }
+}
