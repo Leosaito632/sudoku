@@ -1,7 +1,7 @@
-mod field;
+mod sudoku;
 
-use field::Field;
+use sudoku::Sudoku;
 
 fn main() -> iced::Result {
-    iced::run(Field::update, Field::view)
+    iced::run(Sudoku::update, Sudoku::view)
 }
