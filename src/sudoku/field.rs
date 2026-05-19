@@ -91,46 +91,25 @@ impl Field {
     pub fn view(&self) -> Column<'_, Message> {
         let mut col = column![].spacing(15);
         let mut subcol = column![].spacing(5);
+        let mut subrow = row![].spacing(5);
 
-        // Quebrar essa parte em funções menores
         for i in 0..9 {
             let mut row = row![].spacing(15);
-            for j in 0..3 {
-                let val1 = match self.cells[i][3 * j].value {
-                    None => " ".to_string(),
-                    Some(val) => format!("{}", val),
-                };
-                let val2 = match self.cells[i][3 * j + 1].value {
-                    None => " ".to_string(),
-                    Some(val) => format!("{}", val),
-                };
-                let val3 = match self.cells[i][3 * j + 2].value {
-                    None => " ".to_string(),
-                    Some(val) => format!("{}", val),
-                };
-                // Eu devia ter feito isso do jeito normal...
-                row =
-                    // Cria um sub-row com 3 células (ex: (0,0) (0,1) (0,2))
-                    // e coloca na row com espaçamento maior para dividir visualmente as células
-                    // | | |   | | |   | | |   <--- Tipo isso
-                    row.push(
-                        row![
-                            button(text(val1)).on_press(Message::ValueInserted(
-                                i,
-                                3 * j,
-                            )).width(30),
-                            button(text(val2)).on_press(
-                                Message::ValueInserted(i, 3 * j + 1)
-                            ).width(30),
-                            button(text(val3)).on_press(
-                                Message::ValueInserted(i, 3 * j + 2)
-                            ).width(30)
-                        ]
-                        .spacing(5),
-                    )
+            for j in 0..9 {
+                // Adiciona um botão à uma sub-linha
+                subrow = subrow.push(
+                    button(text(self.cells[i][j].to_string()))
+                        .on_press(Message::ValueInserted(i, j))
+                        .width(30),
+                );
+                // A cada 3 itens adicionados
+                // coloca a sub-linha em uma linha com espaçamento maior
+                if ((j + 1) % 3) == 0 {
+                    row = row.push(subrow);
+                    subrow = row![].spacing(5); // Limpa a sub-linha para os próximos 3 itens
+                }
             }
-            // A criação das colunas é mais normal
-            // Adiciona a row criada em uma sub-coluna
+            // Adiciona a linha criada em uma sub-coluna
             subcol = subcol.push(row);
 
             if ((i + 1) % 3) == 0 {
