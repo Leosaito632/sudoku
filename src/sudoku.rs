@@ -1,5 +1,6 @@
 mod field;
 mod number_selector;
+mod solver;
 
 use iced::{
     Alignment::Center,

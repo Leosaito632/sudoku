@@ -1,8 +1,11 @@
 mod cell;
 
-use std::array::from_fn;
+use std::{array::from_fn, collections::HashSet};
 
-use iced::widget::{Column, button, column, row, text};
+use iced::{
+    wgpu::util::new_instance_with_webgpu_detection,
+    widget::{Column, button, column, row, text},
+};
 
 use crate::sudoku::Message;
 use cell::Cell;
@@ -12,19 +15,82 @@ pub struct Field {
 }
 
 impl Field {
-    pub fn insert_value(&mut self, value: usize, line: usize, col: usize) -> bool {
-        if self.is_line_free(line, value)
-            && self.is_column_free(col, value)
-            && self.is_section_free(line, col, value)
-        {
-            self.cells[line][col].value = Some(value);
-            return true;
-        }
+    pub fn insert_value(&mut self, value: usize, row: usize, col: usize) -> bool {
+        //if self.get_affected_cells(row, col).contains(Some(value)) {
+        //    self.cells[row][col].value = Some(value);
+        //    return true;
+        //}
         false
     }
 
-    fn is_line_free(&self, line: usize, value: usize) -> bool {
-        let line = &self.cells[line];
+    fn get_cells_idx_in_row(&self, row: usize) -> Vec<(usize, usize)> {
+        let mut cells = Vec::new();
+        let cells_row = &self.cells[row];
+        for (col, _) in cells_row.iter().enumerate() {
+            cells.push((row, col));
+        }
+        cells
+    }
+    fn get_cells_idx_in_column(&self, col: usize) -> Vec<(usize, usize)> {
+        let mut cells = Vec::new();
+        //for (row, _) in self.cells.iter().enumerate() {
+        //    cells.push((row, col));
+        //}
+        cells
+    }
+    fn get_cells_idx_in_section(&self, row: usize, col: usize) -> Vec<&Cell> {
+        let mut cells = Vec::new();
+
+        let lines_to_check: [usize; 2];
+        let cols_to_check: [usize; 2];
+
+        // Primeira linha da seção
+        if ((row + 1) % 3) == 1 {
+            lines_to_check = [row + 1, row + 2];
+        }
+        // Segunda linha da seção
+        else if ((row + 1) % 3) == 2 {
+            lines_to_check = [row + 1, row - 1];
+        }
+        // Terceira linha da seção
+        else {
+            lines_to_check = [row - 1, row - 2];
+        }
+        // Primeira coluna da seção
+        if ((col + 1) % 3) == 1 {
+            cols_to_check = [col + 1, col + 2];
+        }
+        // Segunda coluna da seção
+        else if ((col + 1) % 3) == 2 {
+            cols_to_check = [col + 1, col - 1];
+        }
+        // Terceira coluna da seção
+        else {
+            cols_to_check = [col - 1, col - 2];
+        }
+        for i in lines_to_check {
+            for j in cols_to_check {
+                cells.push(&self.cells[i][j]);
+            }
+        }
+        cells
+    }
+
+    pub fn get_affected_cells(&self, row: usize, col: usize) -> HashSet<&Cell> {
+        let mut affected_cells: HashSet<&Cell> = HashSet::new();
+
+        let cells_in_col = self.get_cells_idx_in_column(col);
+        let cells_in_row = self.get_cells_idx_in_row(row);
+        let cells_in_section = self.get_cells_idx_in_section(row, col);
+
+        affected_cells.extend(cells_in_col);
+        affected_cells.extend(cells_in_row);
+        affected_cells.extend(cells_in_section);
+        affected_cells
+    }
+
+    fn is_line_free(&self, row: usize, value: usize) -> bool {
+        let line = &self.cells[row];
         for cell in line {
             if *cell == value {
                 return false;
@@ -40,7 +106,7 @@ impl Field {
         }
         true
     }
-    fn is_section_free(&self, line: usize, col: usize, value: usize) -> bool {
+    fn is_section_free(&self, row: usize, col: usize, value: usize) -> bool {
         /*
          * Para descobrir a posição da célula dentro de uma seção
          * podemos fazer (linha+1)%3 e (coluna+1)%3
@@ -54,16 +120,16 @@ impl Field {
         let cols_to_check: [usize; 2];
 
         // Primeira linha da seção
-        if ((line + 1) % 3) == 1 {
-            lines_to_check = [line + 1, line + 2];
+        if ((row + 1) % 3) == 1 {
+            lines_to_check = [row + 1, row + 2];
         }
         // Segunda linha da seção
-        else if ((line + 1) % 3) == 2 {
-            lines_to_check = [line + 1, line - 1];
+        else if ((row + 1) % 3) == 2 {
+            lines_to_check = [row + 1, row - 1];
         }
         // Terceira linha da seção
         else {
-            lines_to_check = [line - 1, line - 2];
+            lines_to_check = [row - 1, row - 2];
         }
         // Primeira coluna da seção
         if ((col + 1) % 3) == 1 {

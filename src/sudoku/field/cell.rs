@@ -1,14 +1,18 @@
-#[derive(PartialEq)]
+#[derive(Hash, Eq, PartialEq, Debug)]
 pub struct Cell {
     pub value: Option<usize>,
-    pub possible_numbers: Vec<usize>,
+    pub possible_numbers: [bool; 9],
 }
 impl Cell {
     pub fn new() -> Cell {
         Cell {
             value: None,
-            possible_numbers: (1..=9).collect::<Vec<usize>>(),
+            possible_numbers: [true; 9],
         }
+    }
+
+    pub fn remove_possibility(&mut self, value: usize) {
+        self.possible_numbers[value - 1] = false;
     }
 }
 
