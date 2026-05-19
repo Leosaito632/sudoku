@@ -96,12 +96,12 @@ impl Field {
         for i in 0..9 {
             let mut row = row![].spacing(15);
             for j in 0..9 {
+                let cell_button = button(text(self.cells[i][j].to_string()))
+                    .on_press(Message::ValueInserted(i, j))
+                    .width(30);
+
                 // Adiciona um botão à uma sub-linha
-                subrow = subrow.push(
-                    button(text(self.cells[i][j].to_string()))
-                        .on_press(Message::ValueInserted(i, j))
-                        .width(30),
-                );
+                subrow = subrow.push(cell_button);
                 // A cada 3 itens adicionados
                 // coloca a sub-linha em uma linha com espaçamento maior
                 if ((j + 1) % 3) == 0 {
