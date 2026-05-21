@@ -1,6 +1,6 @@
 mod cell;
 
-use std::{array::from_fn, collections::HashSet};
+use std::{array::from_fn, collections::HashSet, iter::zip};
 
 use iced::widget::{Column, button, column, row, text};
 
@@ -14,14 +14,16 @@ pub struct Field {
 impl Field {
     pub fn insert_value(&mut self, value: usize, row: usize, col: usize) -> bool {
         // Verifica se esse valor é possível nessa célula
-        if self.cells[row][col].possible_numbers[value - 1] {
-            self.cells[row][col].value = Some(value);
+        if self.cells[row][col].is_value_possible(value) {
+            self.cells[row][col]
+                .put_value(value)
+                .expect("Erro inesperado. Apenas valores válidos entre 1 e 9 deveriam ser possíveis de inserir.");
 
             // Pega todas as células afetadas por essa inserção
             let affected_cells_idx = self.get_affected_cells(row, col);
             for (r, c) in affected_cells_idx {
                 // Remove o valor inserido da possibilidade das células
-                self.cells[r][c].possible_numbers[value - 1] = false;
+                self.cells[r][c].remove_possibility(value);
             }
             return true;
         }
@@ -30,20 +32,19 @@ impl Field {
     }
 
     fn get_cells_idx_in_row(&self, row: usize) -> Vec<(usize, usize)> {
-        let mut cells = Vec::new();
-        let cells_row = &self.cells[row];
-        for (col, _) in cells_row.iter().enumerate() {
-            cells.push((row, col));
-        }
-        cells
+        let rows: [usize; 9] = [row; 9];
+        let cols: [usize; 9] = from_fn(|i| i);
+
+        zip(rows, cols).collect()
     }
+
     fn get_cells_idx_in_column(&self, col: usize) -> Vec<(usize, usize)> {
-        let mut cells = Vec::new();
-        for (row, _) in self.cells.iter().enumerate() {
-            cells.push((row, col));
-        }
-        cells
+        let rows: [usize; 9] = from_fn(|i| i);
+        let cols: [usize; 9] = [col; 9];
+
+        zip(rows, cols).collect()
     }
+
     fn get_cells_idx_in_section(&self, row: usize, col: usize) -> Vec<(usize, usize)> {
         let mut cells = Vec::new();
 
