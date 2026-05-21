@@ -11,6 +11,7 @@ use iced::{
 
 use field::Field;
 use number_selector::NumberSelector;
+use solver::populate_field;
 
 #[derive(Debug, Clone)]
 pub enum Message {
@@ -49,9 +50,14 @@ impl Sudoku {
 
 impl Default for Sudoku {
     fn default() -> Self {
+        let mut field = Field::default();
+        match populate_field(&mut field) {
+            Err(e) => println!("{}", e),
+            Ok(_) => println!("Campo populado com sucesso!"),
+        }
         Sudoku {
             selected_number: 1,
-            field: Field::default(),
+            field: field,
             number_selector: NumberSelector {},
         }
     }
