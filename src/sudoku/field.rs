@@ -23,6 +23,12 @@ impl Field {
                 .put_value(value)
                 .expect("Erro inesperado. Apenas valores válidos entre 1 e 9 deveriam ser possíveis de inserir.");
 
+            println!(
+                "Valor inserido em {},{}, removendo todas as possibilidades.",
+                row, col
+            );
+            self.cells[row][col].remove_all_possibilities();
+
             // Pega todas as células afetadas por essa inserção
             let affected_cells_idx = self.get_affected_cells(row, col);
             for (r, c) in affected_cells_idx {
@@ -32,6 +38,11 @@ impl Field {
             return true;
         }
 
+        println!("Não é possível inserir {} em {},{}", value, row, col);
+        println!(
+            "Valores possíveis: {:?}",
+            self.cells[row][col].get_possibilities()
+        );
         false
     }
 
@@ -97,6 +108,8 @@ impl Field {
         affected_cells.extend(cells_in_col);
         affected_cells.extend(cells_in_row);
         affected_cells.extend(cells_in_section);
+
+        affected_cells.remove(&(row, col));
 
         affected_cells
     }

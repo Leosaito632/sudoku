@@ -15,6 +15,10 @@ impl Cell {
         self.possible_numbers[value - 1] = false;
     }
 
+    pub fn remove_all_possibilities(&mut self) {
+        self.possible_numbers = [false; 9]
+    }
+
     pub fn get_possibilities(&self) -> [bool; 9] {
         self.possible_numbers
     }
