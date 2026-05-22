@@ -12,6 +12,10 @@ pub struct Field {
 }
 
 impl Field {
+    pub fn get_cell(&self, row: usize, col: usize) -> &Cell {
+        &self.cells[row][col]
+    }
+
     pub fn insert_value(&mut self, value: usize, row: usize, col: usize) -> bool {
         // Verifica se esse valor é possível nessa célula
         if self.cells[row][col].is_value_possible(value) {

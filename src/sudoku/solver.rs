@@ -1,4 +1,4 @@
-use rand::{self, RngExt};
+use rand::{self, RngExt, seq::SliceRandom};
 
 use super::field::Field;
 
@@ -13,49 +13,68 @@ pub fn populate_field(field: &mut Field) -> Result<(), String> {
 
     let affected_cells = field.get_affected_cells(row, col);
 
-    // Usar uma tupla de 3 valores é uma boa ideia?
-    let mut some_smallest: Option<(usize, usize, usize)> = None;
+    if let Some(value) = fun_name(field, affected_cells) {
+        return value;
+    }
+    Ok(())
+}
 
-    // Transformar em uma função?
+fn fun_name(
+    field: &mut Field,
+    affected_cells: std::collections::HashSet<(usize, usize)>,
+) -> Option<Result<(), String>> {
+    let mut rng = rand::rng();
+    let mut fewest_possib_cells: Vec<(usize, usize)> = vec![];
+    let mut some_fewest_possib: Option<usize> = None;
     for (row, col) in affected_cells {
-        //          Devia ter um get pra isso |
-        //                                    V
-        let cell_possibilities = field.cells[row][col].get_possibilities_amount();
+        let cell_possib = field.get_cell(row, col).get_possibilities_amount();
 
-        if cell_possibilities == 0 {
-            return Err(format!(
+        if cell_possib == 0 {
+            return Some(Err(format!(
                 "Falha ao popular campo. Célula ({},{}) não tem nenhum valor possível.",
                 { row },
                 { col }
-            ));
+            )));
         }
 
         // O None e o true do Some fazem a mesma coisa
         // dá pra fazer melhor?
-        match some_smallest {
-            None => some_smallest = Some((row, col, cell_possibilities)),
-            Some((row, col, val)) => {
-                if val > cell_possibilities {
-                    some_smallest = Some((row, col, cell_possibilities));
+        match some_fewest_possib {
+            None => {
+                some_fewest_possib = Some(cell_possib);
+                fewest_possib_cells.push((row, col));
+            }
+            Some(val) => {
+                if val == cell_possib {
+                    fewest_possib_cells.push((row, col));
+                } else if val > cell_possib {
+                    some_fewest_possib = Some(cell_possib);
+                    fewest_possib_cells = vec![(row, col)]
                 }
             }
         }
     }
-
-    let (row, col, _) = some_smallest
-        .expect("Erro inesperado. A variável 'smallest' devia ter um valor nesse ponto");
-
-    // Achoq que isso devia ser uma função também...
+    fewest_possib_cells.shuffle(&mut rng);
+    let (row, col) = fewest_possib_cells[0];
     let mut smallest_possible_value: usize = 0;
-    for (idx, bool_val) in field.cells[row][col].get_possibilities().iter().enumerate() {
+    for (idx, bool_val) in field
+        .get_cell(row, col)
+        .get_possibilities()
+        .iter()
+        .enumerate()
+    {
         // Devolve o index do primeiro true que encontra.
         if *bool_val {
             smallest_possible_value = idx + 1;
             break;
         }
     }
-
     field.insert_value(smallest_possible_value, row, col);
+    // Usar uma tupla de 3 valores é uma boa ideia?
 
-    Ok(())
+    // Transformar em uma função?
+
+    // Achoq que isso devia ser uma função também...
+
+    None
 }
