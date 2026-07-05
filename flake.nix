@@ -1,10 +1,9 @@
 {
-  description = "A devShell example";
+  description = "Ambiente de desenvolvimento para projeto Rust com iced";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     rust-overlay.url = "github:oxalica/rust-overlay";
-    flake-utils.url = "github:numtide/flake-utils";
   };
 
   outputs =
@@ -12,47 +11,53 @@
       self,
       nixpkgs,
       rust-overlay,
-      flake-utils,
       ...
     }:
-    flake-utils.lib.eachDefaultSystem (
-      system:
-      let
+    let
+      system = "x86_64-linux";
+      pkgs = import nixpkgs {
+        inherit system;
         overlays = [ (import rust-overlay) ];
-        pkgs = import nixpkgs {
-          inherit system overlays;
-        };
-        buildInputs = with pkgs; [
-          rust-bin.beta.latest.default
-          # iced dependencies
-          expat
-          fontconfig
-          freetype
-          freetype.dev
-          libGL
-          pkg-config
-          libx11
-          libxcursor
-          libxi
-          libxrandr
-          wayland
-          libxkbcommon
+      };
+
+      # Toolchain do Rust vindo do rust-overlay, com os componentes
+      # que o rust-analyzer, clippy e rustfmt precisam.
+      rustToolchain = pkgs.rust-bin.stable.latest.default.override {
+        extensions = [
+          "rust-src"
+          "rust-analyzer"
+          "clippy"
+          "rustfmt"
+        ];
+      };
+
+      # Bibliotecas de sistema que o iced carrega em tempo de execução
+      # (janela, teclado, renderização gráfica via OpenGL/Vulkan).
+      runtimeLibs = with pkgs; [
+        libGL
+        libxkbcommon
+        vulkan-loader
+        wayland
+        libX11
+        libXcursor
+        libXi
+        libXrandr
+      ];
+    in
+    {
+      devShells.${system}.default = pkgs.mkShell {
+        buildInputs = [
+          rustToolchain
+          pkgs.pkg-config
+          pkgs.fontconfig
         ];
 
-      in
-      {
-        devShells.default =
-          with pkgs;
-          mkShell {
-            inherit buildInputs;
-            LD_LIBRARY_PATH = builtins.foldl' (a: b: "${a}:${b}/lib") "${pkgs.vulkan-loader}/lib" buildInputs;
-            RUST_SRC_PATH = "${rustPlatform.rustLibSrc}";
-            RUST_BACKTRACE = 1;
-            shellHook = "
-                  export SHELL=$(which zsh)
-                  exec zsh
-                ";
-          };
-      }
-    );
+        LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath runtimeLibs;
+        RUST_BACKTRACE = 1;
+        shellHook = "
+           export SHELL=$(which zsh)
+           exec zsh
+         ";
+      };
+    };
 }
