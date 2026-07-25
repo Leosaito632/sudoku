@@ -1,109 +1,77 @@
-use rand::{self, RngExt, seq::SliceRandom};
-use std::collections::HashSet;
+use rand::{self, seq::SliceRandom};
 
 use super::field::Field;
+pub struct Solver<'a> {
+    field: &'a mut Field,
+}
 
-pub fn populate_field(field: &mut Field) -> Result<(), String> {
-    let mut affected_cells = random_insert(field);
+impl Solver<'_> {
+    pub fn new(field: &mut Field) -> Solver<'_> {
+        Solver { field }
+    }
 
-    for _ in 0..80 {
-        match insert_in_affected_cell(field, affected_cells) {
-            // Tratamento de erro temporário
-            Err(e) => {
-                println!("{}", e);
-                break;
-            }
-            Ok(aff_cells) => affected_cells = aff_cells,
+    // Retorna true se conseguiu resolver, false se precisa voltar
+    pub fn populate_field(&mut self) -> bool {
+        // Célula vazia que tem menos possibilidades
+        let empty_cell = self.get_cell_with_fewest_possibilities();
+
+        let (row, col) = match empty_cell {
+            Some(coords) => coords,
+            None => return true, // Se não tem célula vazia o Sudoku está resolvido
         };
-    }
 
-    Ok(())
-}
+        // Pega as possibilidades para esta célula
+        let possibilities = self.field.get_cell(&row, &col).get_possibilities().clone();
 
-fn random_insert(field: &mut Field) -> HashSet<(usize, usize)> {
-    let mut rng = rand::rng();
+        for (idx, is_possible) in possibilities.iter().enumerate() {
+            if *is_possible {
+                let value = idx + 1;
 
-    // Coloca um valor aleatório em uma posição aleatória
-    let row = rng.random_range(0..9);
-    let col = rng.random_range(0..9);
-    let value = rng.random_range(1..=9);
-    field.insert_value(value, row, col);
-    field.get_affected_cells(row, col)
-}
+                // Tenta inserir o valor
+                self.field.insert_value(value, row, col);
 
-fn insert_in_affected_cell(
-    field: &mut Field,
-    affected_cells: HashSet<(usize, usize)>,
-) -> Result<HashSet<(usize, usize)>, String> {
-    //                                                       Propaga o erro   |
-    //                                                                        V
-    let (row, col) = get_cell_with_fewest_possibilities(field, affected_cells)?;
+                if self.populate_field() {
+                    return true;
+                }
 
-    let mut smallest_possible_value: usize = 0;
-
-    // Itera pelas possibilidades da célula aleatória escolhida
-    for (idx, bool_val) in field
-        .get_cell(row, col)
-        .get_possibilities()
-        .iter()
-        .enumerate()
-    {
-        // Devolve o index do primeiro true que encontra.
-        if *bool_val {
-            smallest_possible_value = idx + 1;
-            break;
-        }
-    }
-
-    // Insere o menor valor possível na célula aleatória escolhida
-    field.insert_value(smallest_possible_value, row, col);
-    // Retorna células afetadas por esse insert
-    Ok(field.get_affected_cells(row, col))
-}
-
-fn get_cell_with_fewest_possibilities(
-    field: &mut Field,
-    cells: HashSet<(usize, usize)>,
-) -> Result<(usize, usize), String> {
-    let mut rng = rand::rng();
-    let mut fewest_possib_cells: Vec<(usize, usize)> = vec![];
-    let mut some_fewest_possib: Option<usize> = None;
-
-    for (row, col) in cells {
-        let cell_possib = field.get_cell(row, col).get_possibilities_amount();
-        let cell_value = field.get_cell(row, col).get_value();
-
-        if cell_possib == 0 {
-            if cell_value == None {
-                return Err(format!(
-                    "Falha ao popular campo. Célula ({},{}) não tem nenhum valor possível.",
-                    { row },
-                    { col }
-                ));
-            } else {
-                continue;
+                // Backtracking
+                let _ = self.field.remove_value(row, col);
             }
         }
 
-        // O None e o true do Some fazem a mesma coisa
-        // dá pra fazer melhor?
-        match some_fewest_possib {
-            None => {
-                some_fewest_possib = Some(cell_possib);
-                fewest_possib_cells.push((row, col));
-            }
-            Some(val) => {
-                //if val == cell_possib {
-                fewest_possib_cells.push((row, col));
-                //} else if val > cell_possib {
-                //    some_fewest_possib = Some(cell_possib);
-                //    fewest_possib_cells = vec![(row, col)]
-                //}
-            }
-        }
+        false
     }
 
-    fewest_possib_cells.shuffle(&mut rng);
+    fn get_cell_with_fewest_possibilities(&mut self) -> Option<(usize, usize)> {
+        let mut rng = rand::rng();
+        let mut fewest_possib_cells: Vec<(usize, usize)> = vec![];
+        let mut some_fewest_possib: Option<usize> = None;
 
-    Ok(fewest_possib_cells[0])
+        for (row, col) in &self.field.get_empty_cells() {
+            let cell_possib = self.field.get_cell(row, col).get_possibilities_amount();
+
+            // dá pra fazer melhor?
+            match some_fewest_possib {
+                None => {
+                    some_fewest_possib = Some(cell_possib);
+                    fewest_possib_cells.push((*row, *col));
+                }
+                Some(val) => {
+                    if val == cell_possib {
+                        fewest_possib_cells.push((*row, *col));
+                    } else if val > cell_possib {
+                        some_fewest_possib = Some(cell_possib);
+                        fewest_possib_cells = vec![(*row, *col)]
+                    }
+                }
+            }
+        }
+
+        if fewest_possib_cells.len() > 0 {
+            fewest_possib_cells.shuffle(&mut rng);
+            Some(fewest_possib_cells[0])
+        } else {
+            None
+        }
+    }
 }

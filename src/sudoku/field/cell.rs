@@ -15,8 +15,8 @@ impl Cell {
         self.possible_numbers[value - 1] = false;
     }
 
-    pub fn remove_all_possibilities(&mut self) {
-        self.possible_numbers = [false; 9]
+    pub fn add_possiblility(&mut self, value: usize) {
+        self.possible_numbers[value - 1] = true;
     }
 
     pub fn get_possibilities(&self) -> [bool; 9] {
@@ -40,6 +40,7 @@ impl Cell {
     pub fn get_value(&self) -> Option<usize> {
         self.value
     }
+
     pub fn put_value(&mut self, value: usize) -> Result<(), String> {
         if value < 1 || value > 9 {
             Err(format!(
@@ -50,6 +51,12 @@ impl Cell {
             self.value = Some(value);
             Ok(())
         }
+    }
+
+    pub fn remove_value(&mut self) -> Option<usize> {
+        let old_val = self.value;
+        self.value = None;
+        old_val
     }
 }
 

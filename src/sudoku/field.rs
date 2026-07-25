@@ -8,12 +8,13 @@ use crate::sudoku::Message;
 use cell::Cell;
 
 pub struct Field {
-    pub cells: [[Cell; 9]; 9],
+    cells: [[Cell; 9]; 9],
+    empty_cells: usize,
 }
 
 impl Field {
-    pub fn get_cell(&self, row: usize, col: usize) -> &Cell {
-        &self.cells[row][col]
+    pub fn get_cell(&self, row: &usize, col: &usize) -> &Cell {
+        &self.cells[*row][*col]
     }
 
     pub fn insert_value(&mut self, value: usize, row: usize, col: usize) -> bool {
@@ -23,27 +24,38 @@ impl Field {
                 .put_value(value)
                 .expect("Erro inesperado. Apenas valores válidos entre 1 e 9 deveriam ser possíveis de inserir.");
 
-            println!(
-                "Valor inserido em {},{}, removendo todas as possibilidades.",
-                row, col
-            );
-            self.cells[row][col].remove_all_possibilities();
-
             // Pega todas as células afetadas por essa inserção
             let affected_cells_idx = self.get_affected_cells(row, col);
             for (r, c) in affected_cells_idx {
                 // Remove o valor inserido da possibilidade das células
                 self.cells[r][c].remove_possibility(value);
             }
+
+            // Remove do contador de células vazias
+            self.empty_cells -= 1;
             return true;
         }
 
-        println!("Não é possível inserir {} em {},{}", value, row, col);
-        println!(
-            "Valores possíveis: {:?}",
-            self.cells[row][col].get_possibilities()
-        );
         false
+    }
+
+    pub fn remove_value(&mut self, row: usize, col: usize) -> Result<(), String> {
+        // Pega o valor removido
+        let value = self.cells[row][col].remove_value();
+
+        match value {
+            Some(val) => {
+                // Adiciona esse valor como possibilidade nas células afetadas
+                let affected_cells = self.get_affected_cells(row, col);
+                for (row, col) in affected_cells {
+                    self.cells[row][col].add_possiblility(val);
+                }
+                // Adiciona ao contador de células vazias
+                self.empty_cells += 1;
+                Ok(())
+            }
+            None => Err(String::from("Essa célula não possui um valor.")),
+        }
     }
 
     fn get_cells_idx_in_row(&self, row: usize) -> Vec<(usize, usize)> {
@@ -147,12 +159,29 @@ impl Field {
         }
         col
     }
+
+    pub fn get_empty_cells(&self) -> Vec<(usize, usize)> {
+        let mut empty_cells = vec![];
+        // Itera pelo campo
+        for row in 0..9 {
+            for col in 0..9 {
+                // Verifica se tem um valor na célula
+                if self.cells[row][col].get_value() == None {
+                    empty_cells.push((row, col));
+                }
+            }
+        }
+        empty_cells
+    }
 }
 
 impl Default for Field {
     fn default() -> Self {
         let cell_matrix: [[Cell; 9]; 9] = from_fn(|_| from_fn(|_| Cell::new()));
 
-        Field { cells: cell_matrix }
+        Field {
+            cells: cell_matrix,
+            empty_cells: 81,
+        }
     }
 }
