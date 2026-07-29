@@ -1,7 +1,11 @@
+mod app;
+mod menu;
 mod sudoku;
 
-use sudoku::Sudoku;
+use app::App;
 
 fn main() -> iced::Result {
-    iced::run(Sudoku::update, Sudoku::view)
+    iced::application(App::new, App::update, App::view)
+        .title("Sudoku")
+        .run()
 }

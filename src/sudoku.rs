@@ -6,7 +6,7 @@ use iced::{
     Alignment::Center,
     Element,
     Length::Fill,
-    widget::{column, container},
+    widget::{button, column, container},
 };
 
 use field::Field;
@@ -17,8 +17,8 @@ use solver::Solver;
 pub enum Message {
     NumberChanged(usize),
     ValueInserted(usize, usize),
+    Menu,
 }
-
 pub struct Sudoku {
     pub selected_number: usize,
     field: Field,
@@ -28,9 +28,13 @@ pub struct Sudoku {
 impl Sudoku {
     pub fn view(&self) -> Element<'_, Message> {
         container(
-            column![self.field.view(), self.number_selector.view()]
-                .align_x(Center)
-                .spacing(50),
+            column![
+                self.field.view(),
+                self.number_selector.view(),
+                button("Back").on_press(Message::Menu)
+            ]
+            .align_x(Center)
+            .spacing(50),
         )
         .center(Fill)
         .into()
@@ -44,6 +48,10 @@ impl Sudoku {
             Message::ValueInserted(line, col) => {
                 self.field.insert_value(self.selected_number, line, col);
             }
+
+            Message::Menu => {
+                print!("Voltar legal!")
+            }
         }
     }
 }
@@ -52,8 +60,8 @@ impl Default for Sudoku {
     fn default() -> Self {
         let mut field = Field::default();
         let mut solver = Solver::new(&mut field);
-        if solver.populate_field() {
-            println!("Campo populado com sucesso!");
+        if !solver.populate_field() {
+            println!("Falha ao popular campo! Isso não devia acontecer...");
         }
         Sudoku {
             selected_number: 1,
