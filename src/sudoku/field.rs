@@ -3,13 +3,13 @@ mod cell;
 use std::{array::from_fn, collections::HashSet, iter::zip};
 
 use iced::widget::{Column, button, column, row, text};
+use rand::RngExt;
 
 use crate::sudoku::Message;
 use cell::Cell;
 
 pub struct Field {
     cells: [[Cell; 9]; 9],
-    empty_cells: usize,
 }
 
 impl Field {
@@ -20,10 +20,12 @@ impl Field {
     pub fn insert_value(&mut self, value: usize, row: usize, col: usize) -> bool {
         // Verifica se esse valor é possível nessa célula
         if self.cells[row][col].is_value_possible(value) {
+            // Insere o valor
             self.cells[row][col]
                 .put_value(value)
                 .expect("Erro inesperado. Apenas valores válidos entre 1 e 9 deveriam ser possíveis de inserir.");
-
+            // Remove o valor da possibilidade da célula
+            self.cells[row][col].remove_possibility(value);
             // Pega todas as células afetadas por essa inserção
             let affected_cells_idx = self.get_affected_cells(row, col);
             for (r, c) in affected_cells_idx {
@@ -31,11 +33,8 @@ impl Field {
                 self.cells[r][c].remove_possibility(value);
             }
 
-            // Remove do contador de células vazias
-            self.empty_cells -= 1;
             return true;
         }
-
         false
     }
 
@@ -45,13 +44,13 @@ impl Field {
 
         match value {
             Some(val) => {
+                // Adiciona de volta o valor como possibilidade da célula
+                self.cells[row][col].add_possibility(val);
                 // Adiciona esse valor como possibilidade nas células afetadas
                 let affected_cells = self.get_affected_cells(row, col);
                 for (row, col) in affected_cells {
-                    self.cells[row][col].add_possiblility(val);
+                    self.cells[row][col].add_possibility(val);
                 }
-                // Adiciona ao contador de células vazias
-                self.empty_cells += 1;
                 Ok(())
             }
             None => Err(String::from("Essa célula não possui um valor.")),
@@ -173,15 +172,23 @@ impl Field {
         }
         empty_cells
     }
+    pub fn remove_random_values(&mut self, amount: usize) {
+        let mut rng = rand::rng();
+        let mut i = 1;
+        while i < amount {
+            let row = rng.random_range(0..9);
+            let col = rng.random_range(0..9);
+            if let Ok(()) = self.remove_value(row, col) {
+                i += 1;
+            };
+        }
+    }
 }
 
 impl Default for Field {
     fn default() -> Self {
         let cell_matrix: [[Cell; 9]; 9] = from_fn(|_| from_fn(|_| Cell::new()));
 
-        Field {
-            cells: cell_matrix,
-            empty_cells: 81,
-        }
+        Field { cells: cell_matrix }
     }
 }
