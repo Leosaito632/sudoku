@@ -1,32 +1,32 @@
 #[derive(Hash, Eq, PartialEq, Debug)]
 pub struct Cell {
     value: Option<usize>,
-    possible_numbers: [bool; 9],
+    possible_numbers: [usize; 9],
 }
 impl Cell {
     pub fn new() -> Cell {
         Cell {
             value: None,
-            possible_numbers: [true; 9],
+            possible_numbers: [0; 9],
         }
     }
 
     pub fn remove_possibility(&mut self, value: usize) {
-        self.possible_numbers[value - 1] = false;
+        self.possible_numbers[value - 1] += 1;
     }
 
-    pub fn add_possiblility(&mut self, value: usize) {
-        self.possible_numbers[value - 1] = true;
+    pub fn add_possibility(&mut self, value: usize) {
+        self.possible_numbers[value - 1] -= 1;
     }
 
-    pub fn get_possibilities(&self) -> [bool; 9] {
+    pub fn get_possibilities(&self) -> [usize; 9] {
         self.possible_numbers
     }
 
     pub fn get_possibilities_amount(&self) -> usize {
         let mut total: usize = 0;
         let _ = self.possible_numbers.map(|f| {
-            if f {
+            if f == 0 {
                 total += 1;
             }
         });
@@ -34,7 +34,7 @@ impl Cell {
     }
 
     pub fn is_value_possible(&self, value: usize) -> bool {
-        self.possible_numbers[value - 1]
+        self.possible_numbers[value - 1] == 0 && self.value == None
     }
 
     pub fn get_value(&self) -> Option<usize> {

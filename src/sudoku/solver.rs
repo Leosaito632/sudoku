@@ -24,7 +24,7 @@ impl Solver<'_> {
         let possibilities = self.field.get_cell(&row, &col).get_possibilities().clone();
 
         for (idx, is_possible) in possibilities.iter().enumerate() {
-            if *is_possible {
+            if *is_possible == 0 {
                 let value = idx + 1;
 
                 // Tenta inserir o valor
