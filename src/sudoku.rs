@@ -6,7 +6,7 @@ use iced::{
     Alignment::Center,
     Element,
     Length::Fill,
-    widget::{button, column, container, toggler},
+    widget::{button, column, container, pick_list, toggler},
 };
 
 use field::Field;
@@ -15,10 +15,11 @@ use solver::Solver;
 
 #[derive(Debug, Clone)]
 pub enum Message {
-    NumberChanged(usize),
     ValueInserted(usize, usize),
     Back,
     ShowMistakesToggle(bool),
+    DifficultySelected(Difficulty),
+    NumberSelector(number_selector::Message),
 }
 
 pub struct Sudoku {
@@ -26,10 +27,40 @@ pub struct Sudoku {
     field: Field,
     number_selector: NumberSelector,
     show_mistakes: bool,
+    difficulty: Option<Difficulty>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Difficulty {
+    Easy = 20,
+    Normal = 30,
+    Hard = 40,
+    Expert = 50,
 }
 
 impl Sudoku {
+    pub fn new(difficulty: Difficulty) -> Self {
+        let mut field = Field::default();
+        let mut solver = Solver::new(&mut field);
+        solver.populate_field();
+        field.remove_random_values(difficulty as usize);
+
+        Sudoku {
+            selected_number: 1,
+            field: field,
+            number_selector: NumberSelector {},
+            show_mistakes: false,
+            difficulty: Some(difficulty),
+        }
+    }
     pub fn view(&self) -> Element<'_, Message> {
+        let difficulties = [
+            Difficulty::Easy,
+            Difficulty::Normal,
+            Difficulty::Hard,
+            Difficulty::Expert,
+        ];
+
         column![
             container(
                 toggler(self.show_mistakes)
@@ -41,9 +72,15 @@ impl Sudoku {
             .padding(10)
             .align_right(Fill),
             container(
+                pick_list(difficulties, self.difficulty, Message::DifficultySelected)
+                    .placeholder("Difficulty")
+            )
+            .width(Fill)
+            .center_x(Fill),
+            container(
                 column![
                     self.field.view(),
-                    self.number_selector.view(),
+                    self.number_selector.view().map(Message::NumberSelector),
                     button("Back").on_press(Message::Back)
                 ]
                 .align_x(Center)
@@ -55,8 +92,10 @@ impl Sudoku {
     }
     pub fn update(&mut self, message: Message) {
         match message {
-            Message::NumberChanged(number) => {
-                self.selected_number = number;
+            Message::NumberSelector(message) => {
+                let number_selector::Message::NumberPressed(num) = message;
+                self.selected_number = num;
+                //self.number_selector.update()
             }
 
             Message::ValueInserted(line, col) => {
@@ -66,23 +105,31 @@ impl Sudoku {
             Message::Back => (),
 
             Message::ShowMistakesToggle(is_checked) => self.show_mistakes = is_checked,
+
+            Message::DifficultySelected(diff) => {
+                self.difficulty = Some(diff);
+                self.field.clear();
+                let mut solver = Solver::new(&mut self.field);
+                solver.populate_field();
+                self.field.remove_random_values(diff as usize);
+            }
         }
     }
 }
 
 impl Default for Sudoku {
     fn default() -> Self {
-        let mut field = Field::default();
-        let mut solver = Solver::new(&mut field);
-        if !solver.populate_field() {
-            println!("Falha ao popular campo! Isso não devia acontecer...");
-        }
-        field.remove_random_values(20);
-        Sudoku {
-            selected_number: 1,
-            field: field,
-            number_selector: NumberSelector {},
-            show_mistakes: false,
-        }
+        Sudoku::new(Difficulty::Normal)
+    }
+}
+
+impl std::fmt::Display for Difficulty {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Easy => "Easy",
+            Self::Normal => "Normal",
+            Self::Hard => "Hard",
+            Self::Expert => "Expert",
+        })
     }
 }

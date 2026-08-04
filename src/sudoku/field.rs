@@ -183,6 +183,10 @@ impl Field {
             };
         }
     }
+
+    pub fn clear(&mut self) {
+        self.cells = from_fn(|_| from_fn(|_| Cell::new()));
+    }
 }
 
 impl Default for Field {
