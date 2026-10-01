@@ -187,6 +187,10 @@ impl Field {
     pub fn clear(&mut self) {
         self.cells = from_fn(|_| from_fn(|_| Cell::new()));
     }
+
+    pub fn is_full(&self) -> bool {
+        self.get_empty_cells().is_empty()
+    }
 }
 
 impl Default for Field {

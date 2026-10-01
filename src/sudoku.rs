@@ -100,6 +100,11 @@ impl Sudoku {
 
             Message::ValueInserted(line, col) => {
                 self.field.insert_value(self.selected_number, line, col);
+                if self.field.is_full() {
+                    // Trocar de tela para vitória?
+                    // Alguma animação épica?
+                    // Mostrar algum componente novo? Não sei fazer isso :)
+                }
             }
 
             Message::Back => (),
