@@ -23,7 +23,6 @@ pub enum Message {
 }
 
 pub struct Sudoku {
-    pub selected_number: usize,
     field: Field,
     number_selector: NumberSelector,
     show_mistakes: bool,
@@ -46,9 +45,8 @@ impl Sudoku {
         field.remove_random_values(difficulty as usize);
 
         Sudoku {
-            selected_number: 1,
             field: field,
-            number_selector: NumberSelector {},
+            number_selector: NumberSelector::new(),
             show_mistakes: false,
             difficulty: Some(difficulty),
         }
@@ -93,13 +91,18 @@ impl Sudoku {
     pub fn update(&mut self, message: Message) {
         match message {
             Message::NumberSelector(message) => {
-                let number_selector::Message::NumberPressed(num) = message;
-                self.selected_number = num;
-                //self.number_selector.update()
+                let number_selector::Message::NumberPressed(_) = message;
+                self.number_selector.update(message);
             }
 
-            Message::ValueInserted(line, col) => {
-                self.field.insert_value(self.selected_number, line, col);
+            Message::ValueInserted(row, col) => {
+                self.field.insert_value(
+                    self.number_selector
+                        .selection
+                        .expect("todo: tratar nenhum numero selecionado."),
+                    row,
+                    col,
+                );
                 if self.field.is_full() {
                     // Trocar de tela para vitória?
                     // Alguma animação épica?
