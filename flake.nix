@@ -54,10 +54,6 @@
 
         LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath runtimeLibs;
         RUST_BACKTRACE = 1;
-        shellHook = "
-           export SHELL=$(which zsh)
-           exec zsh
-         ";
       };
     };
 }
