@@ -2,7 +2,6 @@ use iced::{
     Alignment::Center,
     Element,
     Length::Fill,
-    Task, exit, system,
     widget::{button, column, container},
 };
 
