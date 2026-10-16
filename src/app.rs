@@ -28,11 +28,21 @@ pub struct App {
 impl App {
     pub const SABRINA_CARPENTER: Palette = Palette {
         text: Color::BLACK,
+
+        //#f46d72
         danger: color!(0xf46d72),
-        primary: color!(0x43baca),
+
+        // #eee2ae
+        primary: color!(0xeee2ae),
+
+        // #199d73
         success: color!(0x199d73),
+
+        // #e68b8f
         warning: color!(0xe68b8f),
-        background: color!(0xf9d282),
+
+        // #b3cee1
+        background: color!(0xb1cbdc),
     };
 
     pub fn new() -> App {

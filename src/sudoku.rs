@@ -6,7 +6,7 @@ use iced::{
     Alignment::Center,
     Element,
     Length::Fill,
-    widget::{button, column, container, pick_list, toggler},
+    widget::{button, column, container, image, pick_list, row, toggler},
 };
 
 use field::Field;
@@ -66,8 +66,6 @@ impl Sudoku {
                     .on_toggle(Message::ShowMistakesToggle)
             )
             .width(Fill)
-            .height(100)
-            .padding(10)
             .align_right(Fill),
             container(
                 pick_list(difficulties, self.difficulty, Message::DifficultySelected)
@@ -77,12 +75,17 @@ impl Sudoku {
             .center_x(Fill),
             container(
                 column![
-                    self.field.view(),
+                    row![
+                        image("./sabrina_carpenter.png").width(300).height(300),
+                        self.field.view(),
+                        image("./sabrina_carpenter_2.jpg").width(300).height(300)
+                    ]
+                    .spacing(20),
                     self.number_selector.view().map(Message::NumberSelector),
                     button("Back").on_press(Message::Back)
                 ]
                 .align_x(Center)
-                .spacing(50),
+                .spacing(20),
             )
             .center(Fill)
         ]
