@@ -3,7 +3,7 @@ use crate::{
     sudoku::{self, Sudoku},
 };
 
-use iced::{Element, Task, exit};
+use iced::{Color, Element, Task, Theme, color, exit, theme::Palette};
 
 #[derive(Debug, Clone)]
 pub enum Message {
@@ -22,14 +22,25 @@ struct State {
 
 pub struct App {
     state: State,
+    palette: Option<Palette>,
 }
 
 impl App {
+    pub const SABRINA_CARPENTER: Palette = Palette {
+        text: Color::BLACK,
+        danger: color!(0xf46d72),
+        primary: color!(0x43baca),
+        success: color!(0x199d73),
+        warning: color!(0xe68b8f),
+        background: color!(0xf9d282),
+    };
+
     pub fn new() -> App {
         App {
             state: State {
                 screen: Screen::Menu(Menu::new()),
             },
+            palette: Some(Self::SABRINA_CARPENTER),
         }
     }
     pub fn update(&mut self, message: Message) -> Task<Message> {
@@ -65,5 +76,8 @@ impl App {
             Screen::Sudoku(sudoku) => sudoku.view().map(Message::Sudoku),
             Screen::Menu(menu) => menu.view().map(Message::Menu),
         }
+    }
+    pub fn theme(&self) -> Option<Theme> {
+        Some(Theme::custom("Sabrina Carpenter", self.palette.expect("")))
     }
 }
