@@ -2,12 +2,12 @@ mod field;
 mod number_selector;
 mod solver;
 
-
 use iced::{
     Alignment::Center,
     Element,
     Length::Fill,
-    widget::{Stack, button, column, container, image, pick_list, toggler},
+    advanced::image::Image,
+    widget::{Stack, button, column, container, image, pick_list, row, toggler},
 };
 
 use field::Field;
@@ -28,6 +28,7 @@ pub struct Sudoku {
     number_selector: NumberSelector,
     show_mistakes: bool,
     difficulty: Option<Difficulty>,
+    bg_image: Image,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,11 +46,24 @@ impl Sudoku {
         solver.populate_field();
         field.remove_random_values(difficulty as usize);
 
+        let mut img_path = std::env::var("CARGO_MANIFEST_DIR").unwrap();
+        img_path.push_str("/assets/Espresso.png");
+
+        let handle = image::Handle::from_path(img_path);
+
         Sudoku {
             field: field,
             number_selector: NumberSelector::new(),
             show_mistakes: false,
             difficulty: Some(difficulty),
+            bg_image: Image {
+                handle: handle,
+                border_radius: 0.into(),
+                filter_method: image::FilterMethod::Linear,
+                rotation: 90.into(),
+                opacity: 1.0,
+                snap: false,
+            },
         }
     }
     pub fn view(&self) -> Element<'_, Message> {
@@ -60,7 +74,7 @@ impl Sudoku {
             Difficulty::Expert,
         ];
 
-        let c = column![
+        let main_column = column![
             container(
                 toggler(self.show_mistakes)
                     .label("Show Mistakes")
@@ -85,15 +99,17 @@ impl Sudoku {
             )
             .center(Fill)
         ];
+
         let mut stack = Stack::new();
 
-        let img = image("src/sabrina_carpenter.png")
-            .width(Fill)
-            .height(Fill)
-            .opacity(0.3);
-
-        stack = stack.push(img);
-        stack = stack.push(c);
+        let img = image(self.bg_image.handle.clone());
+        stack = stack.push(
+            img.width(Fill)
+                .height(Fill)
+                .content_fit(iced::ContentFit::Contain)
+                .opacity(0.5),
+        );
+        stack = stack.push(main_column);
         stack.width(Fill).into()
     }
     pub fn update(&mut self, message: Message) {
@@ -104,13 +120,10 @@ impl Sudoku {
             }
 
             Message::ValueInserted(row, col) => {
-                self.field.insert_value(
-                    self.number_selector
-                        .selection
-                        .expect("todo: tratar nenhum numero selecionado."),
-                    row,
-                    col,
-                );
+                if let Some(val) = self.number_selector.selection {
+                    self.field.insert_value(val, row, col);
+                }
+
                 if self.field.is_full() {
                     // Trocar de tela para vitória?
                     // Alguma animação épica?
