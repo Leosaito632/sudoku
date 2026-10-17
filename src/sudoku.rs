@@ -7,7 +7,7 @@ use iced::{
     Element,
     Length::Fill,
     advanced::image::Image,
-    widget::{Stack, button, column, container, image, pick_list, row, toggler},
+    widget::{Stack, button, column, container, image, pick_list, toggler},
 };
 
 use field::Field;
