@@ -8,5 +8,5 @@ rand = "0.10.1"
 
 [dependencies.iced]
 version = "0.14.0"
-features = ["image", "debug", "tokio"]
+features = ["image", "advanced"]
 

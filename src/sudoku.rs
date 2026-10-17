@@ -6,7 +6,8 @@ use iced::{
     Alignment::Center,
     Element,
     Length::Fill,
-    widget::{button, column, container, image, pick_list, row, toggler},
+    overlay::menu::State,
+    widget::{Stack, button, column, container, image, overlay, pick_list, row, toggler},
 };
 
 use field::Field;
@@ -59,7 +60,7 @@ impl Sudoku {
             Difficulty::Expert,
         ];
 
-        column![
+        let c = column![
             container(
                 toggler(self.show_mistakes)
                     .label("Show Mistakes")
@@ -75,12 +76,7 @@ impl Sudoku {
             .center_x(Fill),
             container(
                 column![
-                    row![
-                        image("./sabrina_carpenter.png").width(300).height(300),
-                        self.field.view(),
-                        image("./sabrina_carpenter_2.jpg").width(300).height(300)
-                    ]
-                    .spacing(20),
+                    self.field.view(),
                     self.number_selector.view().map(Message::NumberSelector),
                     button("Back").on_press(Message::Back)
                 ]
@@ -88,8 +84,17 @@ impl Sudoku {
                 .spacing(20),
             )
             .center(Fill)
-        ]
-        .into()
+        ];
+        let mut stack = Stack::new();
+
+        let img = image("./sabrina_carpenter.png")
+            .width(Fill)
+            .height(Fill)
+            .opacity(0.3);
+
+        stack = stack.push(img);
+        stack = stack.push(c);
+        stack.width(Fill).into()
     }
     pub fn update(&mut self, message: Message) {
         match message {
@@ -110,6 +115,12 @@ impl Sudoku {
                     // Trocar de tela para vitória?
                     // Alguma animação épica?
                     // Mostrar algum componente novo? Não sei fazer isso :)
+                    // Agora acho que sei!
+                    // Aqui é só emitir uma mensagem ou alterar estado local
+                    // Daí pego a mensagem aqui e mudo algo no state pra exibir a o componente!
+                    // Acho que é só um if (self.field.is_full) {COMPONENTE_AQUI} else
+                    // {APLICAÇÃO_NORMAL}
+                    // Na dúvida ver o number selector!
                 }
             }
 
