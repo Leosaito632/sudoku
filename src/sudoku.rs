@@ -2,6 +2,8 @@ mod field;
 mod number_selector;
 mod solver;
 
+use std::path::PathBuf;
+
 use iced::{
     Alignment::Center,
     Element,
@@ -87,7 +89,7 @@ impl Sudoku {
         ];
         let mut stack = Stack::new();
 
-        let img = image("./sabrina_carpenter.png")
+        let img = image("src/sabrina_carpenter.png")
             .width(Fill)
             .height(Fill)
             .opacity(0.3);
