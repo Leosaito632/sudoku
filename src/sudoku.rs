@@ -2,14 +2,12 @@ mod field;
 mod number_selector;
 mod solver;
 
-use std::path::PathBuf;
 
 use iced::{
     Alignment::Center,
     Element,
     Length::Fill,
-    overlay::menu::State,
-    widget::{Stack, button, column, container, image, overlay, pick_list, row, toggler},
+    widget::{Stack, button, column, container, image, pick_list, toggler},
 };
 
 use field::Field;

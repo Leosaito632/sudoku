@@ -3,7 +3,7 @@ use crate::{
     sudoku::{self, Sudoku},
 };
 
-use iced::{Color, Element, Task, Theme, advanced::overlay, color, exit, theme::Palette};
+use iced::{Color, Element, Task, Theme, color, exit, theme::Palette};
 
 #[derive(Debug, Clone)]
 pub enum Message {
