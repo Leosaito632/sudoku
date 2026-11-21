@@ -8,13 +8,14 @@ use rand::RngExt;
 use crate::sudoku::Message;
 use cell::Cell;
 
+#[derive(Debug, Clone, Copy)]
 pub struct Field {
     cells: [[Cell; 9]; 9],
 }
 
 impl Field {
-    pub fn get_cell(&self, row: &usize, col: &usize) -> &Cell {
-        &self.cells[*row][*col]
+    pub fn get_cell(&self, row: usize, col: usize) -> &Cell {
+        &self.cells[row][col]
     }
 
     pub fn insert_value(&mut self, value: usize, row: usize, col: usize) -> bool {
@@ -174,7 +175,7 @@ impl Field {
     }
     pub fn remove_random_values(&mut self, amount: usize) {
         let mut rng = rand::rng();
-        let mut i = 1;
+        let mut i = 0;
         while i < amount {
             let row = rng.random_range(0..9);
             let col = rng.random_range(0..9);
