@@ -2,12 +2,14 @@ mod field;
 mod number_selector;
 mod solver;
 
+use std::fs;
+
 use iced::{
     Alignment::Center,
     Element,
     Length::Fill,
-    advanced::image::Image,
-    widget::{Stack, button, column, container, image, pick_list, toggler},
+    advanced::image::Handle,
+    widget::{Stack, button, column, container, image, pick_list, row, text, toggler},
 };
 
 use field::Field;
@@ -27,8 +29,10 @@ pub struct Sudoku {
     field: Field,
     number_selector: NumberSelector,
     show_mistakes: bool,
-    difficulty: Option<Difficulty>,
-    bg_image: Image,
+    difficulty: Option<Difficulty>, // Tem que ser um Option pro pick_list funcionar
+    solution: Option<Field>,
+    error_counter: usize,
+    bg_image_handles: Option<Vec<Handle>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,28 +46,18 @@ pub enum Difficulty {
 impl Sudoku {
     pub fn new(difficulty: Difficulty) -> Self {
         let mut field = Field::default();
-        let mut solver = Solver::new(&mut field);
-        solver.populate_field();
-        field.remove_random_values(difficulty as usize);
-
-        let mut img_path = std::env::var("CARGO_MANIFEST_DIR").unwrap();
-        img_path.push_str("/assets/Espresso.png");
-
-        let handle = image::Handle::from_path(img_path);
+        let mut solver = Solver::new();
+        let solution = solver.generate_single_solution_field(&mut field, difficulty as usize);
 
         Sudoku {
             field: field,
             number_selector: NumberSelector::new(),
             show_mistakes: false,
             difficulty: Some(difficulty),
-            bg_image: Image {
-                handle: handle,
-                border_radius: 0.into(),
-                filter_method: image::FilterMethod::Linear,
-                rotation: 90.into(),
-                opacity: 1.0,
-                snap: false,
-            },
+            solution: solution,
+            error_counter: 0,
+            bg_image_handles: Self::load_images(),
+            //bg_image_handle: None,
         }
     }
     pub fn view(&self) -> Element<'_, Message> {
@@ -75,6 +69,7 @@ impl Sudoku {
         ];
 
         let main_column = column![
+            text(self.error_counter.to_string()).size(20),
             container(
                 toggler(self.show_mistakes)
                     .label("Show Mistakes")
@@ -100,17 +95,21 @@ impl Sudoku {
             .center(Fill)
         ];
 
+        //        let mut images_row = row!().spacing(20);
+        //        for (_, handle) in self.bg_image_handles.clone().unwrap().iter().enumerate() {
+        //            let img = image(handle);
+        //            images_row = images_row.push(
+        //                img.content_fit(iced::ContentFit::Contain)
+        //                    .height(Fill)
+        //                    .width(Fill), //.rotation(Radians { 0: -0.5 }),
+        //            );
+        //        }
+
         let mut stack = Stack::new();
 
-        let img = image(self.bg_image.handle.clone());
-        stack = stack.push(
-            img.width(Fill)
-                .height(Fill)
-                .content_fit(iced::ContentFit::Contain)
-                .opacity(0.5),
-        );
+        //       stack = stack.push(images_row);
         stack = stack.push(main_column);
-        stack.width(Fill).into()
+        stack.width(Fill).height(Fill).into()
     }
     pub fn update(&mut self, message: Message) {
         match message {
@@ -121,6 +120,11 @@ impl Sudoku {
 
             Message::ValueInserted(row, col) => {
                 if let Some(val) = self.number_selector.selection {
+                    if let Some(sol) = self.solution {
+                        if sol.get_cell(row, col).get_value() != Some(val) {
+                            self.error_counter += 1;
+                        }
+                    }
                     self.field.insert_value(val, row, col);
                 }
 
@@ -143,12 +147,23 @@ impl Sudoku {
 
             Message::DifficultySelected(diff) => {
                 self.difficulty = Some(diff);
-                self.field.clear();
-                let mut solver = Solver::new(&mut self.field);
-                solver.populate_field();
-                self.field.remove_random_values(diff as usize);
+                let mut solver = Solver::new();
+                solver.generate_single_solution_field(&mut self.field, diff as usize);
             }
         }
+    }
+    fn load_images() -> Option<Vec<Handle>> {
+        let mut images: Vec<Handle> = Vec::new();
+
+        let mut imgs_path = std::env::var("CARGO_MANIFEST_DIR").unwrap();
+        imgs_path.push_str("/assets/");
+        let paths = fs::read_dir(imgs_path).unwrap();
+
+        for path in paths {
+            //println!("Name: {}", path.unwrap().path().display());
+            images.push(Handle::from_path(path.unwrap().path().to_str().unwrap()));
+        }
+        Some(images)
     }
 }
 
@@ -166,5 +181,47 @@ impl std::fmt::Display for Difficulty {
             Self::Hard => "Hard",
             Self::Expert => "Expert",
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+
+    use crate::sudoku::{field::Field, solver::Solver};
+
+    #[test]
+    fn test_empty_cells_after_generation() {
+        let mut field = Field::default();
+        let mut solver = Solver::new();
+        solver.generate_single_solution_field(&mut field, 20);
+        assert_eq!(field.get_empty_cells().len(), 20)
+    }
+
+    #[test]
+    fn test_field_validity() {
+        let mut field = Field::default();
+        let mut solver = Solver::new();
+        solver.generate_single_solution_field(&mut field, 0);
+
+        let mut col_check = [false; 9];
+        for col in 0..9 as usize {
+            let mut row_check = [false; 9];
+            for row in 0..9 as usize {
+                let val = field
+                    .get_cell(row, col)
+                    .get_value()
+                    .expect("Campo deve estar completo");
+                row_check[val - 1] = !row_check[val - 1]
+            }
+            assert_eq!(row_check, [true; 9]);
+
+            let val = field
+                .get_cell(0, col)
+                .get_value()
+                .expect("Campo deve estar completo");
+            col_check[val - 1] = !col_check[val - 1]
+        }
+
+        assert_eq!(col_check, [true; 9]);
     }
 }
