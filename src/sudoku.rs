@@ -30,8 +30,7 @@ pub struct Sudoku {
     number_selector: NumberSelector,
     show_mistakes: bool,
     difficulty: Option<Difficulty>, // Tem que ser um Option pro pick_list funcionar
-    solution: Option<Field>,
-    error_counter: usize,
+    mistakes_counter: usize,
     bg_image_handles: Option<Vec<Handle>>,
 }
 
@@ -45,21 +44,25 @@ pub enum Difficulty {
 
 impl Sudoku {
     pub fn new(difficulty: Difficulty) -> Self {
-        let mut field = Field::default();
-        let mut solver = Solver::new();
-        let solution = solver.generate_single_solution_field(&mut field, difficulty as usize);
-
+        let field = Solver::generate_single_solution_field(difficulty as usize);
         Sudoku {
             field: field,
             number_selector: NumberSelector::new(),
             show_mistakes: false,
             difficulty: Some(difficulty),
-            solution: solution,
-            error_counter: 0,
+            mistakes_counter: 0,
             bg_image_handles: Self::load_images(),
             //bg_image_handle: None,
         }
     }
+
+    fn initialize_field(&mut self) -> Field {
+        Solver::generate_single_solution_field(
+            self.difficulty
+                .expect("Difficulty sempre deve ter um valor") as usize,
+        )
+    }
+
     pub fn view(&self) -> Element<'_, Message> {
         let difficulties = [
             Difficulty::Easy,
@@ -68,15 +71,17 @@ impl Sudoku {
             Difficulty::Expert,
         ];
 
+        let counter = text(self.mistakes_counter.to_string()).size(16);
+        let mistakes_toggle = toggler(self.show_mistakes)
+            .label("Show Mistakes")
+            .on_toggle(Message::ShowMistakesToggle);
+        let mut mistakes_area = row![mistakes_toggle];
+        if self.show_mistakes {
+            mistakes_area = mistakes_area.push(counter).spacing(10);
+        }
+
         let main_column = column![
-            text(self.error_counter.to_string()).size(20),
-            container(
-                toggler(self.show_mistakes)
-                    .label("Show Mistakes")
-                    .on_toggle(Message::ShowMistakesToggle)
-            )
-            .width(Fill)
-            .align_right(Fill),
+            container(mistakes_area).width(Fill).align_left(Fill),
             container(
                 pick_list(difficulties, self.difficulty, Message::DifficultySelected)
                     .placeholder("Difficulty")
@@ -120,9 +125,9 @@ impl Sudoku {
 
             Message::ValueInserted(row, col) => {
                 if let Some(val) = self.number_selector.selection {
-                    if let Some(sol) = self.solution {
-                        if sol.get_cell(row, col).get_value() != Some(val) {
-                            self.error_counter += 1;
+                    if let Some(sol) = self.field.get_solution() {
+                        if sol[row][col].get_value() != Some(val) {
+                            self.mistakes_counter += 1;
                         }
                     }
                     self.field.insert_value(val, row, col);
@@ -147,8 +152,8 @@ impl Sudoku {
 
             Message::DifficultySelected(diff) => {
                 self.difficulty = Some(diff);
-                let mut solver = Solver::new();
-                solver.generate_single_solution_field(&mut self.field, diff as usize);
+                self.mistakes_counter = 0;
+                self.field = self.initialize_field();
             }
         }
     }
@@ -191,17 +196,13 @@ mod tests {
 
     #[test]
     fn test_empty_cells_after_generation() {
-        let mut field = Field::default();
-        let mut solver = Solver::new();
-        solver.generate_single_solution_field(&mut field, 20);
+        let field = Solver::generate_single_solution_field(20);
         assert_eq!(field.get_empty_cells().len(), 20)
     }
 
     #[test]
     fn test_field_validity() {
-        let mut field = Field::default();
-        let mut solver = Solver::new();
-        solver.generate_single_solution_field(&mut field, 0);
+        let field = Solver::generate_single_solution_field(0);
 
         let mut col_check = [false; 9];
         for col in 0..9 as usize {

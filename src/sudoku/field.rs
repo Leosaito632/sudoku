@@ -8,12 +8,22 @@ use rand::RngExt;
 use crate::sudoku::Message;
 use cell::Cell;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Field {
     cells: [[Cell; 9]; 9],
+    solution: Option<[[Cell; 9]; 9]>,
 }
 
 impl Field {
+    pub fn new() -> Self {
+        let cell_matrix: [[Cell; 9]; 9] = from_fn(|_| from_fn(|_| Cell::new()));
+
+        Field {
+            cells: cell_matrix,
+            solution: None,
+        }
+    }
+
     pub fn get_cell(&self, row: usize, col: usize) -> &Cell {
         &self.cells[row][col]
     }
@@ -185,19 +195,75 @@ impl Field {
         }
     }
 
-    pub fn clear(&mut self) {
-        self.cells = from_fn(|_| from_fn(|_| Cell::new()));
-    }
+    //pub fn clear(&mut self) {
+    //    self.cells = from_fn(|_| from_fn(|_| Cell::new()));
+    //}
 
     pub fn is_full(&self) -> bool {
         self.get_empty_cells().is_empty()
     }
+
+    pub fn get_cells(&self) -> [[Cell; 9]; 9] {
+        self.cells
+    }
+
+    pub fn get_solution(&mut self) -> Option<[[Cell; 9]; 9]> {
+        self.solution
+    }
+    pub fn set_solution(&mut self, solution: [[Cell; 9]; 9]) {
+        self.solution = Some(solution);
+    }
+
+    //pub fn get_as_matrix(&self) -> Result<[[usize; 9]; 9], String> {
+    //    let mut matrix = [[0; 9]; 9];
+    //    for i in 0..9 {
+    //        for j in 0..9 {
+    //            let val = self.get_cell(i, j).get_value();
+    //            match val {
+    //                Some(x) => {
+    //                    matrix[i][j] = x;
+    //                }
+    //                None => {
+    //                    return Err("Só é possível gerar matriz de campo completo".to_string());
+    //                }
+    //            }
+    //        }
+    //    }
+    //    Ok(matrix)
+    //}
 }
 
 impl Default for Field {
     fn default() -> Self {
-        let cell_matrix: [[Cell; 9]; 9] = from_fn(|_| from_fn(|_| Cell::new()));
+        Self::new()
+    }
+}
 
-        Field { cells: cell_matrix }
+impl ToString for Field {
+    fn to_string(&self) -> String {
+        let mut string = String::new();
+        for i in 0..9 {
+            string.push_str("\n");
+            if i == 0 || i % 3 == 0 {
+                string.push_str(" ---------------------- "); // 22
+                string.push_str("\n");
+            }
+            for j in 0..9 {
+                if j == 0 || j % 3 == 0 {
+                    string.push_str("| ");
+                }
+                let val = self.get_cell(i, j).get_value();
+                match val {
+                    Some(x) => {
+                        string.push_str(x.to_string().as_str());
+                    }
+                    None => {
+                        string.push_str(" ");
+                    }
+                }
+                string.push_str(" ")
+            }
+        }
+        string
     }
 }
