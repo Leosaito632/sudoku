@@ -9,6 +9,7 @@ use iced::{
     Element,
     Length::Fill,
     advanced::image::Handle,
+    alignment::Vertical::Bottom,
     widget::{Stack, button, column, container, image, pick_list, row, text, toggler},
 };
 
@@ -19,6 +20,7 @@ use solver::Solver;
 #[derive(Debug, Clone)]
 pub enum Message {
     ValueInserted(usize, usize),
+    Undo,
     Back,
     ShowMistakesToggle(bool),
     DifficultySelected(Difficulty),
@@ -32,6 +34,7 @@ pub struct Sudoku {
     difficulty: Option<Difficulty>, // Tem que ser um Option pro pick_list funcionar
     mistakes_counter: usize,
     bg_image_handles: Option<Vec<Handle>>,
+    history: Vec<(usize, usize)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,7 +55,7 @@ impl Sudoku {
             difficulty: Some(difficulty),
             mistakes_counter: 0,
             bg_image_handles: Self::load_images(),
-            //bg_image_handle: None,
+            history: vec![],
         }
     }
 
@@ -92,6 +95,11 @@ impl Sudoku {
                 column![
                     self.field.view(),
                     self.number_selector.view().map(Message::NumberSelector),
+                    if self.history.len() > 0 {
+                        button("Undo").on_press(Message::Undo)
+                    } else {
+                        button("Undo")
+                    },
                     button("Back").on_press(Message::Back)
                 ]
                 .align_x(Center)
@@ -130,7 +138,9 @@ impl Sudoku {
                             self.mistakes_counter += 1;
                         }
                     }
-                    self.field.insert_value(val, row, col);
+                    if self.field.insert_value(val, row, col) {
+                        self.history.push((row, col));
+                    }
                 }
 
                 if self.field.is_full() {
@@ -143,6 +153,11 @@ impl Sudoku {
                     // Acho que é só um if (self.field.is_full) {COMPONENTE_AQUI} else
                     // {APLICAÇÃO_NORMAL}
                     // Na dúvida ver o number selector!
+                }
+            }
+            Message::Undo => {
+                if let Some((row, col)) = self.history.pop() {
+                    self.field.remove_value(row, col);
                 }
             }
 

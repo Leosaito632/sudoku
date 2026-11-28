@@ -30,7 +30,10 @@ impl Field {
 
     pub fn insert_value(&mut self, value: usize, row: usize, col: usize) -> bool {
         // Verifica se esse valor é possível nessa célula
-        if self.cells[row][col].is_value_possible(value) {
+        //if self.cells[row][col].is_value_possible(value) {
+
+        // Verifica se tem algo na célula
+        if self.cells[row][col].get_value() == None {
             // Insere o valor
             self.cells[row][col]
                 .put_value(value)
