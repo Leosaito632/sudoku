@@ -2,12 +2,14 @@
 pub struct Cell {
     value: Option<usize>,
     possible_numbers: [usize; 9],
+    is_modifiable: bool,
 }
 impl Cell {
     pub fn new() -> Cell {
         Cell {
             value: None,
             possible_numbers: [0; 9],
+            is_modifiable: true,
         }
     }
 
@@ -42,21 +44,33 @@ impl Cell {
     }
 
     pub fn put_value(&mut self, value: usize) -> Result<(), String> {
-        if value < 1 || value > 9 {
-            Err(format!(
-                "{} é um valor inválido. Insira um número entre 1 e 9.",
-                value
-            ))
+        if self.is_modifiable {
+            if value < 1 || value > 9 {
+                Err(format!(
+                    "{} é um valor inválido. Insira um número entre 1 e 9.",
+                    value
+                ))
+            } else {
+                self.value = Some(value);
+                Ok(())
+            }
         } else {
-            self.value = Some(value);
-            Ok(())
+            Err("Não é possível modificar essa célula".to_string())
         }
     }
 
-    pub fn remove_value(&mut self) -> Option<usize> {
-        let old_val = self.value;
-        self.value = None;
-        old_val
+    pub fn remove_value(&mut self) -> Result<Option<usize>, String> {
+        if self.is_modifiable {
+            let old_val = self.value;
+            self.value = None;
+            Ok(old_val)
+        } else {
+            Err("Não é possível modificar essa célula".to_string())
+        }
+    }
+
+    pub fn set_modifiable(&mut self, modif: bool) {
+        self.is_modifiable = modif;
     }
 }
 

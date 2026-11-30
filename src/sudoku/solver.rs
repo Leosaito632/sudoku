@@ -14,6 +14,7 @@ impl Solver {
             field.remove_random_values(qnt_remov);
             if Self::has_unique_solution(&mut field) {
                 field.set_solution(solution.get_cells());
+                field.lock_filled_cells();
                 return field;
             }
         }

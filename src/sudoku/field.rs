@@ -52,12 +52,12 @@ impl Field {
         false
     }
 
-    pub fn remove_value(&mut self, row: usize, col: usize) -> Result<(), String> {
+    pub fn remove_value(&mut self, row: usize, col: usize) -> Result<usize, String> {
         // Pega o valor removido
         let value = self.cells[row][col].remove_value();
 
         match value {
-            Some(val) => {
+            Ok(Some(val)) => {
                 // Adiciona de volta o valor como possibilidade da célula
                 self.cells[row][col].add_possibility(val);
                 // Adiciona esse valor como possibilidade nas células afetadas
@@ -65,9 +65,10 @@ impl Field {
                 for (row, col) in affected_cells {
                     self.cells[row][col].add_possibility(val);
                 }
-                Ok(())
+                Ok(val)
             }
-            None => Err(String::from("Essa célula não possui um valor.")),
+            Ok(None) => Err(String::from("Essa célula não possui um valor.")),
+            Err(err) => Err(err),
         }
     }
 
@@ -192,7 +193,7 @@ impl Field {
         while i < amount {
             let row = rng.random_range(0..9);
             let col = rng.random_range(0..9);
-            if let Ok(()) = self.remove_value(row, col) {
+            if let Ok(_) = self.remove_value(row, col) {
                 i += 1;
             };
         }
@@ -215,6 +216,16 @@ impl Field {
     }
     pub fn set_solution(&mut self, solution: [[Cell; 9]; 9]) {
         self.solution = Some(solution);
+    }
+
+    pub fn lock_filled_cells(&mut self) {
+        for i in 0..9 {
+            for j in 0..9 {
+                if let Some(_) = self.cells[i][j].get_value() {
+                    self.cells[i][j].set_modifiable(false);
+                }
+            }
+        }
     }
 
     //pub fn get_as_matrix(&self) -> Result<[[usize; 9]; 9], String> {

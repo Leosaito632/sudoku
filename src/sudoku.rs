@@ -8,9 +8,9 @@ use iced::{
     Alignment::Center,
     Element,
     Length::Fill,
-    advanced::image::Handle,
+    advanced::{Widget, image::Handle},
     alignment::Vertical::Bottom,
-    widget::{Stack, button, column, container, image, pick_list, row, text, toggler},
+    widget::{Space, Stack, button, column, container, image, pick_list, row, text, toggler},
 };
 
 use field::Field;
@@ -20,6 +20,7 @@ use solver::Solver;
 #[derive(Debug, Clone)]
 pub enum Message {
     ValueInserted(usize, usize),
+    ValueRemoved(usize, usize),
     Undo,
     Back,
     ShowMistakesToggle(bool),
@@ -34,7 +35,7 @@ pub struct Sudoku {
     difficulty: Option<Difficulty>, // Tem que ser um Option pro pick_list funcionar
     mistakes_counter: usize,
     bg_image_handles: Option<Vec<Handle>>,
-    history: Vec<(usize, usize)>,
+    history: Vec<Action>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,6 +44,11 @@ pub enum Difficulty {
     Normal = 30,
     Hard = 40,
     Expert = 50,
+}
+
+enum Action {
+    Insert(usize, usize),
+    Remove(usize, usize, usize),
 }
 
 impl Sudoku {
@@ -100,6 +106,7 @@ impl Sudoku {
                     } else {
                         button("Undo")
                     },
+                    Space::new().height(40),
                     button("Back").on_press(Message::Back)
                 ]
                 .align_x(Center)
@@ -133,13 +140,20 @@ impl Sudoku {
 
             Message::ValueInserted(row, col) => {
                 if let Some(val) = self.number_selector.selection {
+                    if val == 0 {
+                        if let Ok(value) = self.field.remove_value(row, col) {
+                            self.history.push(Action::Remove(row, col, value));
+                        }
+                        return;
+                    }
+
                     if let Some(sol) = self.field.get_solution() {
                         if sol[row][col].get_value() != Some(val) {
                             self.mistakes_counter += 1;
                         }
                     }
                     if self.field.insert_value(val, row, col) {
-                        self.history.push((row, col));
+                        self.history.push(Action::Insert(row, col));
                     }
                 }
 
@@ -155,11 +169,17 @@ impl Sudoku {
                     // Na dúvida ver o number selector!
                 }
             }
-            Message::Undo => {
-                if let Some((row, col)) = self.history.pop() {
-                    self.field.remove_value(row, col);
-                }
-            }
+            Message::Undo => match self.history.pop() {
+                None => (),
+                Some(action) => match action {
+                    Action::Insert(row, col) => {
+                        self.field.remove_value(row, col);
+                    }
+                    Action::Remove(row, col, value) => {
+                        self.field.insert_value(value, row, col);
+                    }
+                },
+            },
 
             Message::Back => (),
 
@@ -169,6 +189,12 @@ impl Sudoku {
                 self.difficulty = Some(diff);
                 self.mistakes_counter = 0;
                 self.field = self.initialize_field();
+            }
+
+            Message::ValueRemoved(row, col) => {
+                if let Ok(val) = self.field.remove_value(row, col) {
+                    self.history.push(Action::Remove(row, col, val));
+                }
             }
         }
     }
