@@ -41,7 +41,7 @@ impl App {
         // #e68b8f
         warning: color!(0xe68b8f),
 
-        // #b3cee1
+        // #b1cbdc
         background: color!(0xb1cbdc),
     };
 
