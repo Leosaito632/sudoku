@@ -6,9 +6,9 @@ use super::field::Field;
 pub struct Solver;
 
 impl Solver {
-    pub fn generate_single_solution_field(qnt_remov: usize) -> Field {
+    pub fn generate_single_solution_field(qnt_remov: usize, show_mistakes: bool) -> Field {
         loop {
-            let mut field = Field::new();
+            let mut field = Field::new(show_mistakes);
             Self::populate(&mut field);
             let solution = field.clone();
             field.remove_random_values(qnt_remov);
@@ -113,7 +113,7 @@ mod tests {
     #[test]
     fn test_solution_check_backtracking() {
         // O campo deve ser o mesmo antes e depois de checar solução única
-        let mut field = Field::new();
+        let mut field = Field::new(true);
         Solver::populate(&mut field);
         field.remove_random_values(20);
         let field_before = field.clone();

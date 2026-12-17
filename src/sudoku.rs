@@ -6,10 +6,19 @@ use std::fs;
 
 use iced::{
     Alignment::Center,
-    Element,
+    Element, Event,
     Length::Fill,
-    advanced::{Widget, image::Handle},
+    Radians, Subscription,
+    advanced::{
+        Widget,
+        graphics::{core::event, text::cosmic_text::Action::Escape},
+        image::Handle,
+    },
     alignment::Vertical::Bottom,
+    keyboard::{
+        self, Key,
+        key::{self, Named},
+    },
     widget::{Space, Stack, button, column, container, image, pick_list, row, text, toggler},
 };
 
@@ -26,6 +35,8 @@ pub enum Message {
     ShowMistakesToggle(bool),
     DifficultySelected(Difficulty),
     NumberSelector(number_selector::Message),
+    ClearSelection,
+    CheckField,
 }
 
 pub struct Sudoku {
@@ -36,6 +47,7 @@ pub struct Sudoku {
     mistakes_counter: usize,
     bg_image_handles: Option<Vec<Handle>>,
     history: Vec<Action>,
+    lifes: isize,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,16 +64,17 @@ enum Action {
 }
 
 impl Sudoku {
-    pub fn new(difficulty: Difficulty) -> Self {
-        let field = Solver::generate_single_solution_field(difficulty as usize);
+    pub fn new() -> Self {
+        //let field = Solver::generate_single_solution_field(difficulty as usize);
         Sudoku {
-            field: field,
+            field: Field::new(true),
             number_selector: NumberSelector::new(),
-            show_mistakes: false,
-            difficulty: Some(difficulty),
+            show_mistakes: true,
+            difficulty: None,
             mistakes_counter: 0,
             bg_image_handles: Self::load_images(),
             history: vec![],
+            lifes: 3,
         }
     }
 
@@ -69,68 +82,109 @@ impl Sudoku {
         Solver::generate_single_solution_field(
             self.difficulty
                 .expect("Difficulty sempre deve ter um valor") as usize,
+            self.show_mistakes,
         )
     }
 
+    fn reset(&mut self) {
+        self.field = self.initialize_field();
+        self.mistakes_counter = 0;
+        self.history.clear();
+        self.lifes = 3;
+    }
+
     pub fn view(&self) -> Element<'_, Message> {
-        let difficulties = [
-            Difficulty::Easy,
-            Difficulty::Normal,
-            Difficulty::Hard,
-            Difficulty::Expert,
-        ];
-
-        let counter = text(self.mistakes_counter.to_string()).size(16);
-        let mistakes_toggle = toggler(self.show_mistakes)
-            .label("Show Mistakes")
-            .on_toggle(Message::ShowMistakesToggle);
-        let mut mistakes_area = row![mistakes_toggle];
-        if self.show_mistakes {
-            mistakes_area = mistakes_area.push(counter).spacing(10);
-        }
-
-        let main_column = column![
-            container(mistakes_area).width(Fill).align_left(Fill),
-            container(
-                pick_list(difficulties, self.difficulty, Message::DifficultySelected)
-                    .placeholder("Difficulty")
-            )
-            .width(Fill)
-            .center_x(Fill),
-            container(
+        if self.difficulty == None {
+            let difficulties = [
+                Difficulty::Easy,
+                Difficulty::Normal,
+                Difficulty::Hard,
+                Difficulty::Expert,
+            ];
+            return container(
                 column![
-                    self.field.view(),
-                    self.number_selector.view().map(Message::NumberSelector),
-                    if self.history.len() > 0 {
-                        button("Undo").on_press(Message::Undo)
-                    } else {
-                        button("Undo")
-                    },
-                    Space::new().height(40),
-                    button("Back").on_press(Message::Back)
+                    pick_list(difficulties, self.difficulty, Message::DifficultySelected)
+                        .placeholder("Difficulty"),
+                    toggler(self.show_mistakes)
+                        .label("Show Mistakes")
+                        .on_toggle(Message::ShowMistakesToggle)
                 ]
+                .width(Fill)
                 .align_x(Center)
                 .spacing(20),
             )
             .center(Fill)
-        ];
+            .into();
+        }
+        if self.show_mistakes && self.lifes == 0 {
+            return container(text("VOCÊ PERDEU!!!").size(70).center())
+                .width(Fill)
+                .height(Fill)
+                .into();
+        }
+        if self.field.is_full() && self.field.is_correct() {
+            return container(text("VOSSE GANHUUU!!!").size(70).center())
+                .width(Fill)
+                .height(Fill)
+                .into();
+        } else {
+            let mut mistakes_area = row![].spacing(10);
+            if self.show_mistakes {
+                mistakes_area = mistakes_area.push(text(format!("Lifes: {}", self.lifes)));
+            }
 
-        //        let mut images_row = row!().spacing(20);
-        //        for (_, handle) in self.bg_image_handles.clone().unwrap().iter().enumerate() {
-        //            let img = image(handle);
-        //            images_row = images_row.push(
-        //                img.content_fit(iced::ContentFit::Contain)
-        //                    .height(Fill)
-        //                    .width(Fill), //.rotation(Radians { 0: -0.5 }),
-        //            );
-        //        }
+            let main_column = column![
+                container(mistakes_area).width(Fill).align_left(Fill),
+                container(
+                    column![
+                        self.field.view(),
+                        self.number_selector.view().map(Message::NumberSelector),
+                        row![
+                            if self.history.len() > 0 {
+                                button("Undo").on_press(Message::Undo)
+                            } else {
+                                button("Undo")
+                            },
+                            
+                            if self.number_selector.selection.is_some() {
+                                button("❌").on_press(Message::ClearSelection)
+                            } else {
+                                button("❌")
+                            },
+                            if !self.show_mistakes {
+                                button("✅").on_press(Message::CheckField)
+                            } else {
+                                button("✅")
+                            }
+                        ]
+                        .spacing(30),
+                        button("Back").on_press(Message::Back),
+                    ]
+                    .align_x(Center)
+                    .spacing(20),
+                )
+                .center(Fill)
+            ];
 
-        let mut stack = Stack::new();
+            let mut images_row = row!().spacing(20);
+            for (_, handle) in self.bg_image_handles.clone().unwrap().iter().enumerate() {
+                let img = image(handle);
+                images_row = images_row.push(
+                    img.content_fit(iced::ContentFit::Contain)
+                        // .height(Fill)
+                        // .width(Fill)
+                        .rotation(Radians { 0: -0.3 }),
+                );
+            }
 
-        //       stack = stack.push(images_row);
-        stack = stack.push(main_column);
-        stack.width(Fill).height(Fill).into()
+            let mut stack = Stack::new();
+
+            stack = stack.push(images_row);
+            stack = stack.push(main_column);
+            stack.width(Fill).height(Fill).into()
+        }
     }
+
     pub fn update(&mut self, message: Message) {
         match message {
             Message::NumberSelector(message) => {
@@ -149,24 +203,12 @@ impl Sudoku {
 
                     if let Some(sol) = self.field.get_solution() {
                         if sol[row][col].get_value() != Some(val) {
-                            self.mistakes_counter += 1;
+                            self.lifes -= 1;
                         }
                     }
                     if self.field.insert_value(val, row, col) {
                         self.history.push(Action::Insert(row, col));
                     }
-                }
-
-                if self.field.is_full() {
-                    // Trocar de tela para vitória?
-                    // Alguma animação épica?
-                    // Mostrar algum componente novo? Não sei fazer isso :)
-                    // Agora acho que sei!
-                    // Aqui é só emitir uma mensagem ou alterar estado local
-                    // Daí pego a mensagem aqui e mudo algo no state pra exibir a o componente!
-                    // Acho que é só um if (self.field.is_full) {COMPONENTE_AQUI} else
-                    // {APLICAÇÃO_NORMAL}
-                    // Na dúvida ver o number selector!
                 }
             }
             Message::Undo => match self.history.pop() {
@@ -180,6 +222,7 @@ impl Sudoku {
                     }
                 },
             },
+            Message::ClearSelection => self.number_selector.selection = None,
 
             Message::Back => (),
 
@@ -187,8 +230,7 @@ impl Sudoku {
 
             Message::DifficultySelected(diff) => {
                 self.difficulty = Some(diff);
-                self.mistakes_counter = 0;
-                self.field = self.initialize_field();
+                self.reset();
             }
 
             Message::ValueRemoved(row, col) => {
@@ -196,6 +238,7 @@ impl Sudoku {
                     self.history.push(Action::Remove(row, col, val));
                 }
             }
+            Message::CheckField => self.field.set_single_check(true),
         }
     }
     fn load_images() -> Option<Vec<Handle>> {
@@ -215,7 +258,7 @@ impl Sudoku {
 
 impl Default for Sudoku {
     fn default() -> Self {
-        Sudoku::new(Difficulty::Normal)
+        Sudoku::new()
     }
 }
 
@@ -237,13 +280,13 @@ mod tests {
 
     #[test]
     fn test_empty_cells_after_generation() {
-        let field = Solver::generate_single_solution_field(20);
+        let field = Solver::generate_single_solution_field(20, true);
         assert_eq!(field.get_empty_cells().len(), 20)
     }
 
     #[test]
     fn test_field_validity() {
-        let field = Solver::generate_single_solution_field(0);
+        let field = Solver::generate_single_solution_field(0, true);
 
         let mut col_check = [false; 9];
         for col in 0..9 as usize {

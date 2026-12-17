@@ -23,7 +23,7 @@ impl NumberSelector {
         let mut number_selector = grid![].spacing(10).columns(3).width(200);
 
         for i in 1..10 {
-            let mut button = button(text(i).center());
+            let mut button = button(text(i).center().size(25));
 
             match self.selection {
                 Some(x) => {

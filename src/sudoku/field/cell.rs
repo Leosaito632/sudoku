@@ -1,4 +1,4 @@
-#[derive(Hash, Eq, PartialEq, Debug, Clone, Copy)]
+#[derive(Hash, Eq, Debug, Clone, Copy)]
 pub struct Cell {
     value: Option<usize>,
     possible_numbers: [usize; 9],
@@ -72,6 +72,10 @@ impl Cell {
     pub fn set_modifiable(&mut self, modif: bool) {
         self.is_modifiable = modif;
     }
+
+    pub fn is_modifiable(&self) -> bool {
+        self.is_modifiable
+    }
 }
 
 impl PartialEq<usize> for Cell {
@@ -80,6 +84,12 @@ impl PartialEq<usize> for Cell {
             None => false,
             Some(val) => val == *other,
         }
+    }
+}
+
+impl PartialEq for Cell {
+    fn eq(&self, other: &Self) -> bool {
+        self.value == other.value
     }
 }
 

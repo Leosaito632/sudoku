@@ -2,7 +2,10 @@ mod cell;
 
 use std::{array::from_fn, collections::HashSet, iter::zip};
 
-use iced::widget::{Column, button, column, row, text};
+use iced::{
+    Theme,
+    widget::{Column, button, column, row, text},
+};
 use rand::RngExt;
 
 use crate::sudoku::Message;
@@ -12,15 +15,19 @@ use cell::Cell;
 pub struct Field {
     cells: [[Cell; 9]; 9],
     solution: Option<[[Cell; 9]; 9]>,
+    show_mistakes: bool,
+    single_check: bool,
 }
 
 impl Field {
-    pub fn new() -> Self {
+    pub fn new(show_mistakes: bool) -> Self {
         let cell_matrix: [[Cell; 9]; 9] = from_fn(|_| from_fn(|_| Cell::new()));
 
         Field {
             cells: cell_matrix,
             solution: None,
+            show_mistakes: show_mistakes,
+            single_check: false,
         }
     }
 
@@ -29,6 +36,12 @@ impl Field {
     }
 
     pub fn insert_value(&mut self, value: usize, row: usize, col: usize) -> bool {
+
+        if self.single_check {
+            self.single_check = false;
+            self.show_mistakes = false;
+        }
+
         // Verifica se esse valor é possível nessa célula
         //if self.cells[row][col].is_value_possible(value) {
 
@@ -148,10 +161,22 @@ impl Field {
         for i in 0..9 {
             let mut row = row![].spacing(15);
             for j in 0..9 {
-                let cell_button = button(text(self.cells[i][j].to_string()))
+                let mut cell_button = button(text(self.cells[i][j].to_string()).size(28).center())
+                    .width(40)
+                    .height(40)
                     .on_press(Message::ValueInserted(i, j))
-                    .width(30);
-
+                    .style(button_locked_style);
+                if self.cells[i][j].is_modifiable() {
+                    if self.show_mistakes
+                        && self.cells[i][j].get_value() != None
+                        && self.cells[i][j].get_value()
+                            != self.solution.map(|sol| sol[i][j].get_value()).flatten()
+                    {
+                        cell_button = cell_button.style(wrong_value_style);
+                    } else {
+                        cell_button = cell_button.style(button_input_style);
+                    }
+                }
                 // Adiciona um botão à uma sub-linha
                 subrow = subrow.push(cell_button);
                 // A cada 3 itens adicionados
@@ -218,6 +243,13 @@ impl Field {
         self.solution = Some(solution);
     }
 
+    pub fn is_correct(&self) -> bool {
+        match self.solution {
+            None => false,
+            Some(solution) => self.cells == solution,
+        }
+    }
+
     pub fn lock_filled_cells(&mut self) {
         for i in 0..9 {
             for j in 0..9 {
@@ -227,57 +259,110 @@ impl Field {
             }
         }
     }
-
-    //pub fn get_as_matrix(&self) -> Result<[[usize; 9]; 9], String> {
-    //    let mut matrix = [[0; 9]; 9];
-    //    for i in 0..9 {
-    //        for j in 0..9 {
-    //            let val = self.get_cell(i, j).get_value();
-    //            match val {
-    //                Some(x) => {
-    //                    matrix[i][j] = x;
-    //                }
-    //                None => {
-    //                    return Err("Só é possível gerar matriz de campo completo".to_string());
-    //                }
-    //            }
-    //        }
-    //    }
-    //    Ok(matrix)
-    //}
+    pub fn set_single_check(&mut self, single_check: bool) {
+        self.single_check = single_check;
+        self.show_mistakes = single_check;
+    }
 }
 
 impl Default for Field {
     fn default() -> Self {
-        Self::new()
+        Self::new(true)
     }
 }
 
 impl ToString for Field {
     fn to_string(&self) -> String {
-        let mut string = String::new();
-        for i in 0..9 {
-            string.push_str("\n");
-            if i == 0 || i % 3 == 0 {
-                string.push_str(" ---------------------- "); // 22
-                string.push_str("\n");
-            }
-            for j in 0..9 {
-                if j == 0 || j % 3 == 0 {
-                    string.push_str("| ");
-                }
-                let val = self.get_cell(i, j).get_value();
-                match val {
-                    Some(x) => {
-                        string.push_str(x.to_string().as_str());
-                    }
-                    None => {
-                        string.push_str(" ");
-                    }
-                }
-                string.push_str(" ")
-            }
+        let mut string_final = String::from("FIELD: \n");
+        string_final.push_str(build_string_from_cells(&self.cells).as_str());
+        if let Some(solution) = self.solution {
+            string_final.push_str("\nSOLUTION:\n");
+            string_final.push_str(build_string_from_cells(&solution).as_str());
         }
-        string
+        string_final
+    }
+}
+
+fn build_string_from_cells(cells: &[[Cell; 9]; 9]) -> String {
+    let mut string = String::new();
+    for i in 0..9 {
+        string.push_str("\n");
+        if i == 0 || i % 3 == 0 {
+            string.push_str(" ---------------------- "); // 22
+            string.push_str("\n");
+        }
+        for j in 0..9 {
+            if j == 0 || j % 3 == 0 {
+                string.push_str("| ");
+            }
+            let val = cells[i][j].get_value();
+            match val {
+                Some(x) => {
+                    string.push_str(x.to_string().as_str());
+                }
+                None => {
+                    string.push_str(" ");
+                }
+            }
+            string.push_str(" ")
+        }
+    }
+    string
+}
+
+fn button_input_style(theme: &Theme, status: button::Status) -> button::Style {
+    let palette = theme.extended_palette();
+
+    let base = button::Style {
+        text_color: palette.secondary.base.color,
+        background: Some(palette.primary.base.color.into()),
+        ..button::Style::default()
+    };
+
+    match status {
+        button::Status::Active | button::Status::Pressed => base,
+        button::Status::Hovered => button::Style {
+            background: Some(palette.primary.strong.color.into()),
+            ..base
+        },
+        _ => base,
+    }
+}
+
+fn button_locked_style(theme: &Theme, status: button::Status) -> button::Style {
+    let palette = theme.extended_palette();
+
+    let base = button::Style {
+        text_color: palette.primary.base.text,
+        background: Some(palette.primary.base.color.into()),
+        ..button::Style::default()
+    };
+
+    match status {
+        button::Status::Active | button::Status::Pressed => base,
+        //button::Status::Hovered => button::Style {
+        //    background: Some(palette.primary.weak.color.into()),
+        //    ..base
+        //},
+        _ => base,
+    }
+}
+
+fn wrong_value_style(theme: &Theme, status: button::Status) -> button::Style {
+    let palette = theme.extended_palette();
+
+    let base = button::Style {
+        text_color: palette.danger.strong.color.into(),
+        background: Some(palette.primary.base.color.into()),
+        ..button::Style::default()
+    };
+
+    match status {
+        button::Status::Active | button::Status::Pressed => base,
+        //button::Status::Hovered => button::Style {
+        //    background: Some(palette.primary.weak.color.into()),
+        //    ..base
+        //},
+        _ => base,
     }
 }
